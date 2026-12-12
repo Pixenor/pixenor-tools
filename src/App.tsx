@@ -41,11 +41,11 @@ function Dashboard() {
       <section className="mx-auto max-w-4xl px-5 pt-14 pb-8 text-center">
         <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">{TOOLS.length} free tools · No sign-up · Private</span>
         <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-6xl">
-          Every image & PDF tool{" "}
+          Every image, video & PDF tool{" "}
           <span className="bg-gradient-to-r from-indigo-600 to-pink-500 bg-clip-text text-transparent">in one place</span>
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-          Remove backgrounds, upscale, erase objects, compress, convert and edit PDFs. Everything runs in your browser, so your files never leave your device.
+          Remove backgrounds, record your screen, trim videos, compress, convert and edit PDFs. Everything runs in your browser, so your files never leave your device.
         </p>
         <input
           value={q}
@@ -118,6 +118,7 @@ export default function App() {
           </a>
           <div className="ml-auto hidden gap-6 text-sm font-medium text-slate-600 md:flex">
             <a href="#remove-bg" className="hover:text-slate-900">Remove BG</a>
+            <a href="#screen-recorder" className="hover:text-slate-900">Record screen</a>
             <a href="#compress" className="hover:text-slate-900">Compress</a>
             <a href="#pdf-merge" className="hover:text-slate-900">PDF</a>
           </div>

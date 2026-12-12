@@ -5,7 +5,7 @@ const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/avif", "ima
 type Props = {
   onFiles: (f: File[]) => void;
   multiple?: boolean;
-  accept?: "image" | "pdf";
+  accept?: "image" | "pdf" | "video";
   maxMB?: number;
   title?: string;
   compact?: boolean;
@@ -15,13 +15,14 @@ export default function Dropzone({ onFiles, multiple, accept = "image", maxMB = 
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [error, setError] = useState("");
-  const types = accept === "pdf" ? ["application/pdf"] : IMAGE_TYPES;
-  const label = accept === "pdf" ? "PDF" : "PNG, JPG, WEBP, AVIF";
+  const types = accept === "pdf" ? ["application/pdf"] : accept === "video" ? ["video/mp4", "video/webm", "video/quicktime", "video/x-matroska", "video/ogg"] : IMAGE_TYPES;
+  const label = accept === "pdf" ? "PDF" : accept === "video" ? "MP4, WEBM, MOV" : "PNG, JPG, WEBP, AVIF";
+  const noun = accept === "pdf" ? "a PDF" : accept === "video" ? "a video" : "an image";
 
   const handle = (list?: FileList | null) => {
     if (!list?.length) return;
-    let files = Array.from(list).filter((f) => types.includes(f.type) || (accept === "pdf" && f.name.toLowerCase().endsWith(".pdf")));
-    if (!files.length) return setError(`Please choose ${accept === "pdf" ? "a PDF" : "an image"} file.`);
+    let files = Array.from(list).filter((f) => types.includes(f.type) || (accept === "pdf" && f.name.toLowerCase().endsWith(".pdf")) || (accept === "video" && f.type.startsWith("video/")));
+    if (!files.length) return setError(`Please choose ${noun} file.`);
     const big = files.find((f) => f.size > maxMB * 1024 * 1024);
     if (big) return setError(`${big.name} is over ${maxMB} MB.`);
     if (!multiple) files = files.slice(0, 1);
@@ -45,7 +46,7 @@ export default function Dropzone({ onFiles, multiple, accept = "image", maxMB = 
         ref={input}
         type="file"
         multiple={multiple}
-        accept={accept === "pdf" ? "application/pdf,.pdf" : types.join(",")}
+        accept={accept === "pdf" ? "application/pdf,.pdf" : accept === "video" ? "video/*" : types.join(",")}
         hidden
         onChange={(e) => { handle(e.target.files); e.target.value = ""; }}
       />
@@ -53,7 +54,7 @@ export default function Dropzone({ onFiles, multiple, accept = "image", maxMB = 
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-pink-500 text-2xl text-white">⬆</div>
       )}
       <p className={`font-semibold ${compact ? "" : "text-lg"}`}>
-        {title ?? (multiple ? `Add ${accept === "pdf" ? "PDFs" : "images"}` : `Upload ${accept === "pdf" ? "a PDF" : "an image"}`)}
+        {title ?? (multiple ? `Add ${accept === "pdf" ? "PDFs" : "images"}` : `Upload ${noun}`)}
       </p>
       <p className="mt-1 text-sm text-slate-500">Drag & drop, click, or paste · {label} up to {maxMB} MB</p>
       {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
