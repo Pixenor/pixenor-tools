@@ -24,9 +24,9 @@ export const TOOLS: Tool[] = [
   { id: "face-blur", name: "Face blur", desc: "Find and blur, pixelate or hide faces for privacy.", icon: "🙈", color: "from-amber-500 to-orange-500", category: "AI tools", badge: "AI", Component: lazy(() => import("./FaceBlur")) },
   { id: "object-erase", name: "Object eraser", desc: "Paint over anything unwanted and AI fills the gap.", icon: "🧽", color: "from-pink-500 to-rose-500", category: "AI tools", badge: "AI", Component: lazy(() => import("./ObjectErase")) },
 
-  { id: "screenshot", name: "Screenshot", desc: "Capture your whole screen, a window or a tab. Delay timer included.", icon: "📸", color: "from-blue-500 to-indigo-600", category: "Screen & video", Component: lazy(() => import("./Screenshot")) },
+  { id: "screenshot", name: "Screenshot", desc: "Capture, select an area, add arrows and text, Ctrl+C to copy.", icon: "📸", color: "from-blue-500 to-indigo-600", category: "Screen & video", Component: lazy(() => import("./Screenshot")) },
   { id: "screen-recorder", name: "Screen recorder", desc: "Record your screen with mic and system sound. No install.", icon: "🎥", color: "from-red-500 to-pink-600", category: "Screen & video", Component: lazy(() => import("./ScreenRecorder")) },
-  { id: "video-trim", name: "Video trim & crop", desc: "Cut video length and crop to 1:1, 9:16, 16:9 and more.", icon: "🎬", color: "from-purple-500 to-indigo-600", category: "Screen & video", Component: lazy(() => import("./VideoTrim")) },
+  { id: "video-trim", name: "Video editor", desc: "Trim, split, cut, speed up and resize for Reels, TikTok and YouTube.", icon: "🎬", color: "from-purple-500 to-indigo-600", category: "Screen & video", Component: lazy(() => import("./VideoTrim")) },
 
   { id: "crop", name: "Crop image", desc: "Crop, rotate and flip with social media presets.", icon: "✂️", color: "from-slate-600 to-slate-800", category: "Edit images",
     Component: lazy(() => CropBg().then((m) => ({ default: () => <m.default tab="crop" /> }))) },

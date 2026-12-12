@@ -151,7 +151,7 @@ export default function ScreenRecorder() {
           <>
             <p className="text-sm text-slate-600">{fmtTime(elapsed)} · {formatBytes(result.blob.size)} · {result.ext.toUpperCase()}</p>
             <button onClick={() => downloadBlob(result.blob, `screen-recording-${stamp()}.${result.ext}`)} className="btn-primary w-full">⬇ Download video</button>
-            <a href="#video-trim" onClick={() => (handoff.file = new File([result.blob], `screen-recording-${stamp()}.${result.ext}`, { type: result.blob.type }))} className="btn-secondary block w-full text-center">✂️ Trim or crop it</a>
+            <a href="#video-trim" onClick={() => (handoff.file = new File([result.blob], `screen-recording-${stamp()}.${result.ext}`, { type: result.blob.type }))} className="btn-secondary block w-full text-center">✂️ Edit this video</a>
             <button onClick={() => { URL.revokeObjectURL(result.url); setResult(null); setState("idle"); }} className="w-full text-sm text-slate-500 hover:text-slate-800">New recording</button>
           </>
         )}

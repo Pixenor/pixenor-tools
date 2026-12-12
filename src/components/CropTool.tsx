@@ -19,6 +19,7 @@ export default function CropTool({ src, onDone }: { src: string; onDone: (b: Blo
   const [flip, setFlip] = useState({ horizontal: false, vertical: false });
   const [area, setArea] = useState<Area | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bg, setBg] = useState<string | null>("#ffffff");
 
   const onComplete = useCallback((_: Area, px: Area) => setArea(px), []);
 
@@ -26,7 +27,7 @@ export default function CropTool({ src, onDone }: { src: string; onDone: (b: Blo
     if (!area) return;
     setBusy(true);
     try {
-      onDone(await cropImage(src, area, rotation, flip));
+      onDone(await cropImage(src, area, rotation, flip, bg));
     } finally {
       setBusy(false);
     }
@@ -43,6 +44,9 @@ export default function CropTool({ src, onDone }: { src: string; onDone: (b: Blo
           aspect={aspect ?? original}
           onMediaLoaded={(m) => setOriginal(m.naturalWidth / m.naturalHeight)}
           objectFit="contain"
+          minZoom={0.2}
+          restrictPosition={false}
+          style={{ containerStyle: bg ? { background: bg } : { backgroundColor: "#fff", backgroundImage: "repeating-conic-gradient(#e2e8f0 0 25%, #fff 0 50%)", backgroundSize: "20px 20px" } }}
           transform={`translate(${crop.x}px, ${crop.y}px) rotate(${rotation}deg) scale(${zoom * (flip.horizontal ? -1 : 1)}, ${zoom * (flip.vertical ? -1 : 1)})`}
           onCropChange={setCrop}
           onZoomChange={setZoom}
@@ -67,13 +71,22 @@ export default function CropTool({ src, onDone }: { src: string; onDone: (b: Blo
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">
-          Zoom
-          <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={(e) => setZoom(+e.target.value)} className="mt-1 w-full accent-indigo-600" />
+          Zoom {zoom < 1 && <span className="font-normal text-slate-500">(zoom out to add space around the image)</span>}
+          <input type="range" min={0.2} max={4} step={0.01} value={zoom} onChange={(e) => setZoom(+e.target.value)} className="mt-1 w-full accent-indigo-600" />
         </label>
         <label className="text-sm font-medium">
           Rotate ({rotation}°)
           <input type="range" min={-180} max={180} step={1} value={rotation} onChange={(e) => setRotation(+e.target.value)} className="mt-1 w-full accent-indigo-600" />
         </label>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+        <span>Extra space colour:</span>
+        {["#ffffff", "#000000", "#f1f5f9", "#fde68a", "#bfdbfe", "#fbcfe8"].map((c) => (
+          <button key={c} onClick={() => setBg(c)} title={c} className={`h-7 w-7 rounded-lg ring-2 ${bg === c ? "ring-indigo-600" : "ring-slate-200"}`} style={{ background: c }} />
+        ))}
+        <input type="color" value={bg ?? "#ffffff"} onChange={(e) => setBg(e.target.value)} className="h-7 w-7 cursor-pointer rounded-lg" title="Custom colour" />
+        <button onClick={() => setBg(null)} className={`checkerboard h-7 rounded-lg px-2 text-xs ring-2 ${bg === null ? "ring-indigo-600" : "ring-slate-200"}`}>Transparent</button>
       </div>
 
       <div className="flex flex-wrap gap-2">

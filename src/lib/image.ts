@@ -21,7 +21,8 @@ export async function cropImage(
   src: string,
   crop: PixelCrop,
   rotation = 0,
-  flip = { horizontal: false, vertical: false }
+  flip = { horizontal: false, vertical: false },
+  bg: string | null = null
 ): Promise<Blob> {
   const image = await loadImage(src);
   const rad = (rotation * Math.PI) / 180;
@@ -42,11 +43,13 @@ export async function cropImage(
   const out = document.createElement("canvas");
   out.width = Math.round(crop.width);
   out.height = Math.round(crop.height);
-  out.getContext("2d")!.drawImage(
-    rotated,
-    crop.x, crop.y, crop.width, crop.height,
-    0, 0, crop.width, crop.height
-  );
+  const octx = out.getContext("2d")!;
+  // The crop box may extend past the image: fill that space with the background colour
+  if (bg) {
+    octx.fillStyle = bg;
+    octx.fillRect(0, 0, out.width, out.height);
+  }
+  octx.drawImage(rotated, -Math.round(crop.x), -Math.round(crop.y));
   return canvasToBlob(out);
 }
 

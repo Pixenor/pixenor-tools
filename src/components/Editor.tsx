@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import CropTool from "./CropTool";
 import BgRemoveTool from "./BgRemoveTool";
+import DrawTool from "./DrawTool";
 import { baseName, downloadBlob, exportWithBackground } from "../lib/image";
 
-type Tab = "crop" | "bg";
+type Tab = "crop" | "bg" | "draw";
 const SWATCHES = [null, "#ffffff", "#000000", "#f1f5f9", "#fde68a", "#bfdbfe", "#fbcfe8", "#bbf7d0"];
 
-export default function Editor({ file, initialTab, onClose }: { file: File; initialTab: Tab; onClose: () => void }) {
+export default function Editor({ file, initialTab, onClose }: { file: File; initialTab: "crop" | "bg"; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [history, setHistory] = useState<string[]>([]);
   const [bg, setBg] = useState<string | null>(null);
@@ -32,14 +33,14 @@ export default function Editor({ file, initialTab, onClose }: { file: File; init
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
       <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-        <div className="mb-4 flex items-center gap-2">
-          {(["crop", "bg"] as Tab[]).map((t) => (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {(["crop", "bg", "draw"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               className={`rounded-xl px-4 py-2 text-sm font-semibold ${tab === t ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
             >
-              {t === "crop" ? "✂ Crop" : "🪄 Remove BG"}
+              {t === "crop" ? "✂ Crop" : t === "bg" ? "🪄 Remove BG" : "✏️ Draw & text"}
             </button>
           ))}
           <button onClick={undo} disabled={history.length < 2} className="btn-secondary ml-auto">↶ Undo</button>
@@ -47,8 +48,10 @@ export default function Editor({ file, initialTab, onClose }: { file: File; init
         </div>
         {tab === "crop" ? (
           <CropTool key={current} src={current} onDone={push} />
-        ) : (
+        ) : tab === "bg" ? (
           <BgRemoveTool key={current} src={current} onDone={push} />
+        ) : (
+          <DrawTool key={current} src={current} onDone={push} />
         )}
       </div>
 
