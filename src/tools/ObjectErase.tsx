@@ -6,7 +6,7 @@ import { baseName, canvasBlob, downloadBlob, fetchCached, fileToImage, imageToCa
 
 // MI-GAN inpainting model (MIT licence, Picsart AI Research) run with ONNX Runtime Web (MIT).
 const MODEL_URL = "https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx";
-const ORT_VERSION = "1.31.1";
+const ORT_VERSION = "1.21.0";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let sessionPromise: Promise<{ ort: any; session: any }> | null = null;
