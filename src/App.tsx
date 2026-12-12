@@ -1,110 +1,133 @@
-import { useState } from "react";
-import Dropzone from "./components/Dropzone";
-import Editor from "./components/Editor";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { CATEGORIES, TOOLS, type Tool } from "./tools/registry";
 
-type Tab = "crop" | "bg";
+function useHash() {
+  const [hash, setHash] = useState(() => location.hash.slice(1));
+  useEffect(() => {
+    const on = () => {
+      setHash(location.hash.slice(1));
+      window.scrollTo(0, 0);
+    };
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, []);
+  return hash;
+}
 
-const FEATURES = [
-  { icon: "🪄", title: "AI background remover", text: "Cut out people, products and pets in one click with clean, precise edges." },
-  { icon: "✂", title: "Smart crop", text: "Free crop or presets for Instagram, YouTube, stories and passport photos. Rotate, flip, zoom." },
-  { icon: "🔒", title: "100% private", text: "Everything runs in your browser. Your images are never uploaded to a server." },
-  { icon: "⚡", title: "Fast & free", text: "No sign-up needed. Download as PNG, JPG or WEBP with any background colour." },
-];
+function ToolCard({ t }: { t: Tool }) {
+  return (
+    <a href={`#${t.id}`} className="group flex gap-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
+      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${t.color} text-2xl shadow-sm`}>{t.icon}</div>
+      <div className="min-w-0">
+        <h3 className="flex items-center gap-2 font-semibold group-hover:text-indigo-700">
+          {t.name}
+          {t.badge && <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700">{t.badge}</span>}
+        </h3>
+        <p className="mt-0.5 text-sm text-slate-600">{t.desc}</p>
+      </div>
+    </a>
+  );
+}
 
-const PLANS = [
-  { name: "Free", price: "$0", items: ["Unlimited crops", "Background removal", "PNG, JPG, WEBP export", "No watermark"], cta: "Start free" },
-  { name: "Pro", price: "$5", per: "/mo", items: ["Everything in Free", "Batch processing", "HD & 4K output", "Priority AI model"], cta: "Coming soon", featured: true },
-];
+function Dashboard() {
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState<string>("All");
+  const list = useMemo(
+    () => TOOLS.filter((t) => (cat === "All" || t.category === cat) && `${t.name} ${t.desc} ${t.category}`.toLowerCase().includes(q.toLowerCase())),
+    [q, cat]
+  );
+  return (
+    <>
+      <section className="mx-auto max-w-4xl px-5 pt-14 pb-8 text-center">
+        <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">{TOOLS.length} free tools · No sign-up · Private</span>
+        <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-6xl">
+          Every image & PDF tool{" "}
+          <span className="bg-gradient-to-r from-indigo-600 to-pink-500 bg-clip-text text-transparent">in one place</span>
+        </h1>
+        <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
+          Remove backgrounds, upscale, erase objects, compress, convert and edit PDFs. Everything runs in your browser, so your files never leave your device.
+        </p>
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search tools… e.g. compress, pdf, blur"
+          className="mx-auto mt-8 block w-full max-w-xl rounded-2xl bg-white px-5 py-3.5 text-base shadow-sm ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pb-16">
+        <div className="mb-6 flex flex-wrap justify-center gap-2">
+          {["All", ...CATEGORIES].map((c) => (
+            <button key={c} onClick={() => setCat(c)} className={`rounded-full px-4 py-2 text-sm font-semibold ${cat === c ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"}`}>
+              {c}
+            </button>
+          ))}
+        </div>
+        {CATEGORIES.filter((c) => list.some((t) => t.category === c)).map((c) => (
+          <div key={c} className="mb-10">
+            <h2 className="mb-4 text-lg font-bold">{c}</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {list.filter((t) => t.category === c).map((t) => <ToolCard key={t.id} t={t} />)}
+            </div>
+          </div>
+        ))}
+        {!list.length && <p className="text-center text-slate-500">No tool matches “{q}”.</p>}
+      </section>
+    </>
+  );
+}
+
+function ToolPage({ tool }: { tool: Tool }) {
+  const others = TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id);
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-8">
+      <a href="#" className="text-sm font-medium text-slate-500 hover:text-slate-900">← All tools</a>
+      <div className="mt-3 mb-6 flex items-center gap-4">
+        <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tool.color} text-2xl`}>{tool.icon}</div>
+        <div>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">{tool.name}</h1>
+          <p className="text-slate-600">{tool.desc}</p>
+        </div>
+      </div>
+      <Suspense fallback={<p className="py-20 text-center text-slate-500">Loading tool…</p>}>
+        <tool.Component key={tool.id} />
+      </Suspense>
+      {others.length > 0 && (
+        <div className="mt-14">
+          <h2 className="mb-4 text-lg font-bold">More {tool.category.toLowerCase()}</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{others.map((t) => <ToolCard key={t.id} t={t} />)}</div>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function App() {
-  const [file, setFile] = useState<File | null>(null);
-  const [tab, setTab] = useState<Tab>("bg");
-
-  const pick = (t: Tab) => {
-    setTab(t);
-    document.getElementById("tool")?.scrollIntoView({ behavior: "smooth" });
-  };
+  const hash = useHash();
+  const tool = TOOLS.find((t) => t.id === hash);
+  useEffect(() => {
+    document.title = tool ? `${tool.name} · Pixenor Tools` : "Pixenor Tools · Free image & PDF tools";
+  }, [tool]);
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/80 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3">
           <a href="#" className="flex items-center gap-2 font-bold">
             <img src="./logo.svg" alt="" className="h-8 w-8" /> Pixenor <span className="text-indigo-600">Tools</span>
           </a>
-          <div className="ml-auto hidden gap-6 text-sm font-medium text-slate-600 sm:flex">
-            <button onClick={() => pick("crop")} className="hover:text-slate-900">Crop</button>
-            <button onClick={() => pick("bg")} className="hover:text-slate-900">Remove BG</button>
-            <a href="#pricing" className="hover:text-slate-900">Pricing</a>
+          <div className="ml-auto hidden gap-6 text-sm font-medium text-slate-600 md:flex">
+            <a href="#remove-bg" className="hover:text-slate-900">Remove BG</a>
+            <a href="#compress" className="hover:text-slate-900">Compress</a>
+            <a href="#pdf-merge" className="hover:text-slate-900">PDF</a>
           </div>
-          <button onClick={() => pick("bg")} className="btn-primary ml-auto sm:ml-0">Try it free</button>
+          <a href="#" className="btn-primary ml-auto md:ml-0">All tools</a>
         </nav>
       </header>
-
-      <main>
-        {!file && (
-          <section className="mx-auto max-w-4xl px-5 pt-16 pb-8 text-center">
-            <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">Free · No sign-up · Private</span>
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-6xl">
-              Crop images & remove backgrounds{" "}
-              <span className="bg-gradient-to-r from-indigo-600 to-pink-500 bg-clip-text text-transparent">in seconds</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-              Pixenor Tools gives you AI-powered background removal and a pro crop editor, right in your browser.
-            </p>
-          </section>
-        )}
-
-        <section id="tool" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-8">
-          {file ? (
-            <Editor file={file} initialTab={tab} onClose={() => setFile(null)} />
-          ) : (
-            <div className="mx-auto max-w-3xl">
-              <div className="mb-4 flex justify-center gap-2">
-                {(["bg", "crop"] as Tab[]).map((t) => (
-                  <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === t ? "bg-slate-900 text-white" : "bg-white ring-1 ring-slate-200"}`}>
-                    {t === "bg" ? "🪄 Remove background" : "✂ Crop image"}
-                  </button>
-                ))}
-              </div>
-              <Dropzone onFile={setFile} />
-            </div>
-          )}
-        </section>
-
-        {!file && (
-          <>
-            <section className="mx-auto grid max-w-6xl gap-5 px-5 py-16 sm:grid-cols-2 lg:grid-cols-4">
-              {FEATURES.map((f) => (
-                <div key={f.title} className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-                  <div className="text-3xl">{f.icon}</div>
-                  <h3 className="mt-3 font-semibold">{f.title}</h3>
-                  <p className="mt-1 text-sm text-slate-600">{f.text}</p>
-                </div>
-              ))}
-            </section>
-
-            <section id="pricing" className="mx-auto max-w-4xl scroll-mt-20 px-5 py-16">
-              <h2 className="text-center text-3xl font-bold">Simple pricing</h2>
-              <div className="mt-8 grid gap-5 sm:grid-cols-2">
-                {PLANS.map((p) => (
-                  <div key={p.name} className={`rounded-3xl p-7 ring-1 ${p.featured ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200"}`}>
-                    <h3 className="font-semibold">{p.name}</h3>
-                    <p className="mt-2 text-4xl font-extrabold">{p.price}<span className="text-base font-medium opacity-60">{p.per}</span></p>
-                    <ul className="mt-5 space-y-2 text-sm">
-                      {p.items.map((i) => <li key={i}>✓ {i}</li>)}
-                    </ul>
-                    <button onClick={() => !p.featured && pick("bg")} disabled={p.featured} className={`mt-6 w-full ${p.featured ? "btn-secondary" : "btn-primary"}`}>{p.cta}</button>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
-      </main>
-
+      <main className="flex-1">{tool ? <ToolPage tool={tool} /> : <Dashboard />}</main>
       <footer className="border-t border-slate-200 py-8 text-center text-sm text-slate-500">
-        © {new Date().getFullYear()} Pixenor Tools. All processing happens on your device.
+        © {new Date().getFullYear()} Pixenor Tools · All processing happens on your device ·{" "}
+        <a href="https://github.com/Pixenor/pixenor-tools" className="underline hover:text-slate-800">Source code</a>
       </footer>
     </div>
   );
