@@ -28,10 +28,10 @@ function addPair(pair) {
 
 // ---------- state ----------
 const S = {
-  tab: 'files', conn: 'connecting', error: '', info: null,
+  tab: 'home', conn: 'connecting', error: '', info: null,
   path: '', parent: '', items: [], search: '', loading: false,
-  keys: null, tasks: [], picks: {}, when: 'now', mins: 5, at: '', recSecs: 10, openTarget: '',
-  liveOn: false,
+  keys: null, tasks: [], when: 'in', mins: 5, at: '',
+  liveOn: false, later: false, apps: null, chat: [], chatBusy: false, picker: null,
 };
 
 // ---------- talking to the PC ----------
@@ -159,10 +159,11 @@ function render() {
     <div class="top">
       <button class="pc" data-act="tab" data-v="more"><img src="icon-192.png" alt="" /><div style="min-width:0"><b>${esc(pc().name)}</b><span><i class="dot ${dot}"></i>${label}</span></div></button>
       <button class="icon-btn" data-act="refresh" aria-label="Refresh">⟳</button>
+      <button class="icon-btn" data-act="tab" data-v="more" aria-label="PC settings">⚙️</button>
     </div>
     <div class="main" id="main">${S.conn === 'online' || S.tab === 'more' ? tabView() : stateView()}</div>
     <nav class="nav">
-      ${[['files', '📁', 'Files'], ['live', '🖥️', 'Live'], ['tasks', '⏱️', 'Tasks'], ['more', '⚙️', 'PC']].map(([k, i, t]) =>
+      ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['remote', '🖱️', 'Remote'], ['live', '🖥️', 'Live'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
         `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><i>${i}</i>${t}</button>`).join('')}
     </nav>
   </div>`;
@@ -178,7 +179,9 @@ function stateView() {
 function tabView() {
   if (S.tab === 'files') return filesView();
   if (S.tab === 'live') return liveView();
-  if (S.tab === 'tasks') return tasksView();
+  if (S.tab === 'home') return homeView();
+  if (S.tab === 'remote') return remoteView();
+  if (S.tab === 'ai') return aiView();
   return moreView();
 }
 
@@ -187,7 +190,7 @@ function pairView() {
   return `<div class="pair">
     <img class="logo" src="icon-192.png" alt="" />
     <h1>AutoKeys Remote</h1>
-    <p class="muted">Use your PC from this phone: files, live screen and tasks.</p>
+    <p class="muted">Use your PC from this phone: tasks, files, mouse and media keys, live screen and the Assistant.</p>
     <ol>
       <li>On your PC, open <b>AutoKeys &gt; Settings &gt; Phone app</b> and press <b>Turn on</b>.</li>
       <li>Scan the QR code with this phone's camera, <b>or</b> press <b>Get a code</b> there and type it here:</li>
@@ -265,6 +268,7 @@ function fileSheet(it) {
     <div class="acts">
       <a class="btn primary" href="${esc(url('dl', { p: it.path }))}" download="${esc(it.name)}" target="_blank" rel="noopener">⬇️ Download to phone</a>
       ${canView ? `<a class="btn" href="${esc(url('dl', { p: it.path, inline: 1 }))}" target="_blank" rel="noopener">👁️ Open</a>` : ''}
+      <button class="btn" data-act="openOnPc" data-p="${esc(it.path)}" data-n="${esc(it.name)}">🖥️ Open on the PC</button>
       ${navigator.canShare && it.size < 300e6 ? `<button class="btn" data-act="share" data-p="${esc(it.path)}" data-n="${esc(it.name)}">📤 Share / Save to Photos</button>` : ''}
       <button class="btn" data-act="closeSheet">Close</button>
     </div>`);
@@ -358,54 +362,58 @@ function stopLive() {
   if (img) { img.onerror = null; img.removeAttribute('src'); }
 }
 
-// ---------- tasks ----------
-const BUILTIN = [
-  ['shot', '📸', 'Take a screenshot', 'Saved on the PC, and you can download it here'],
-  ['rec', '🎥', 'Record the screen', 'Seconds:'],
-  ['open', '🔗', 'Open a link, file or folder', ''],
-  ['lock', '🔒', 'Lock the PC', ''],
-  ['sleep', '😴', 'Sleep', ''],
-  ['restart', '🔄', 'Restart', ''],
-  ['shutdown', '⏻', 'Shut down', ''],
+// ---------- home: one tap tasks, now or later ----------
+const TILES = [
+  ['shot', '📸', 'Screenshot'], ['rec', '🎥', 'Record screen'], ['open', '📂', 'Open app, folder or link'],
+  ['remote', '🖱️', 'Mouse & media'], ['lock', '🔒', 'Lock'], ['sleep', '😴', 'Sleep'],
+  ['restart', '🔄', 'Restart'], ['shutdown', '⏻', 'Shut down'],
 ];
-function tasksView() {
+const POWER = ['shutdown', 'restart', 'sleep'];
+function laterText() {
+  if (S.when === 'at' && /^\d{2}:\d{2}$/.test(S.at)) return 'at ' + when(atTime());
+  return 'in ' + (S.mins < 60 ? S.mins + ' min' : S.mins / 60 + ' h');
+}
+function atTime() {
+  const [h, m] = S.at.split(':').map(Number);
+  const d = new Date(); d.setHours(h, m, 0, 0);
+  if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+function homeView() {
   const keys = S.keys;
-  const picked = Object.keys(S.picks).filter((k) => S.picks[k]);
-  const pick = (id, icon, title, sub, extra) => `<label class="pick"><input type="checkbox" data-act="pick" data-id="${esc(id)}" ${S.picks[id] ? 'checked' : ''} />
-      <div class="tx"><b>${icon} ${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${extra || ''}</div></label>`;
-  const builtins = BUILTIN.map(([k, i, t, s]) => {
-    if (k === 'rec') return pick(k, i, t, '', `<span>Seconds: <input class="mini" id="recSecs" type="number" min="1" max="600" value="${S.recSecs}" inputmode="numeric" /></span>`);
-    if (k === 'open') return pick(k, i, t, '', S.picks.open ? `<input class="field wide" id="openTarget" placeholder="https://… or D:\\Work\\file.pdf" value="${esc(S.openTarget)}" />` : '');
-    return pick(k, i, t, s);
-  }).join('');
-  const ak = keys == null ? '<div class="empty"><span class="spin"></span></div>'
-    : keys.length ? keys.map((k) => pick('ak:' + k.id, '⚡', k.title, k.trigger && k.trigger !== k.title ? k.trigger : '')).join('')
-      : '<div class="empty">No AutoKeys yet. Make some in AutoKeys on the PC.</div>';
   const mins = [1, 5, 10, 15, 30, 60, 120];
-  return `<h2>What should the PC do?</h2>
-    <div class="list">${builtins}</div>
+  const ak = keys == null ? '<div class="empty"><span class="spin"></span></div>'
+    : keys.length ? keys.map((k) => `<div class="item key">
+        <span class="ic">⚡</span>
+        <span class="tx"><b>${esc(k.title)}</b>${k.trigger && k.trigger !== k.title ? `<span>${esc(k.trigger)}</span>` : ''}</span>
+        <button class="btn sm ${S.later ? '' : 'primary'}" data-act="runKey" data-id="${esc(k.id)}">${S.later ? '⏱ ' + esc(laterText()) : '▶ Run'}</button></div>`).join('')
+      : '<div class="empty">No AutoKeys yet. Ask the Assistant to make one, or make some in AutoKeys on the PC.</div>';
+  return `<div class="seg big">
+      <button class="${S.later ? '' : 'on'}" data-act="later" data-v="0">Do it now</button>
+      <button class="${S.later ? 'on' : ''}" data-act="later" data-v="1">⏱ Later</button>
+    </div>
+    ${S.later ? `<div class="when card">
+      <div class="chips">${mins.map((m) => `<button class="chip ${S.when === 'in' && S.mins === m ? 'on' : ''}" data-act="mins" data-v="${m}">${m < 60 ? m + ' min' : m / 60 + ' h'}</button>`).join('')}</div>
+      <div class="row"><span class="muted small">or at</span><input class="field" id="atIn" type="time" value="${esc(S.at)}" /></div>
+      <p class="muted small">Tap a task below. It runs ${esc(laterText())}.</p>
+    </div>` : ''}
+    <div class="tiles">${TILES.map(([k, i, t]) => `<button class="tile${POWER.includes(k) ? ' warn' : ''}" data-act="do" data-v="${k}"><i>${i}</i><span>${esc(t)}</span></button>`).join('')}</div>
     <h2>Your AutoKeys</h2>
     <div class="list">${ak}</div>
-    <h2>When?</h2>
-    <div class="seg">${[['now', 'Now'], ['in', 'In…'], ['at', 'At a time']].map(([k, t]) => `<button class="${S.when === k ? 'on' : ''}" data-act="when" data-v="${k}">${t}</button>`).join('')}</div>
-    ${S.when === 'in' ? `<div class="when"><div class="chips">${mins.map((m) => `<button class="chip ${S.mins === m ? 'on' : ''}" data-act="mins" data-v="${m}">${m < 60 ? m + ' min' : m / 60 + ' h'}</button>`).join('')}</div>
-      <div class="row"><input class="field" id="minsIn" type="number" min="1" inputmode="numeric" value="${S.mins}" /><span class="muted">minutes</span></div></div>` : ''}
-    ${S.when === 'at' ? `<div class="when"><input class="field" id="atIn" type="time" value="${esc(S.at)}" /><p class="muted small">If the time has passed today, it runs tomorrow.</p></div>` : ''}
-    <div style="margin-top:14px"><button class="btn primary block" data-act="go" ${picked.length ? '' : 'disabled'}>${S.when === 'now' ? 'Do it now' : 'Schedule'}${picked.length ? ` (${picked.length})` : ''}</button></div>
     <h2>Tasks</h2>
     <div id="taskList">${taskList()}</div>`;
 }
 function actionLabel(a) {
   if (a.kind === 'autokey') return '⚡ ' + (a.label || 'AutoKey');
   if (a.kind === 'rec') return '🎥 Record ' + a.secs + ' s';
-  if (a.kind === 'open') return '🔗 Open ' + a.target;
-  const b = BUILTIN.find((x) => x[0] === a.kind);
+  if (a.kind === 'open') return '📂 Open ' + (a.label || a.target);
+  const b = TILES.find((x) => x[0] === a.kind);
   return b ? b[1] + ' ' + b[2] : a.kind;
 }
 function taskList() {
-  if (!S.tasks.length) return '<div class="empty card">Nothing scheduled.</div>';
+  if (!S.tasks.length) return '<div class="empty card">Nothing yet. Tasks you start or schedule show here.</div>';
   const label = { waiting: 'Waiting', running: 'Running', done: 'Done', failed: 'Failed', missed: 'Missed (PC was off)', cancelled: 'Cancelled' };
-  return S.tasks.map((t) => `<div class="task">
+  return S.tasks.slice(0, 15).map((t) => `<div class="task">
     <div class="hd"><b>${t.status === 'waiting' ? esc(fromNow(t.at)) + ' · ' + when(t.at) : when(t.ranAt || t.at)}</b><span class="badge ${t.status}">${label[t.status] || t.status}</span></div>
     <div class="what">${t.actions.map((a) => esc(actionLabel(a))).join('<br>')}</div>
     ${t.error ? `<div class="small" style="color:var(--bad);margin-top:4px">${esc(t.error)}</div>` : ''}
@@ -419,46 +427,226 @@ function taskList() {
 async function loadTasks() {
   try { S.tasks = (await api('tasks')).items; } catch { return; }
   const box = $('#taskList');
-  if (box && S.tab === 'tasks') box.innerHTML = taskList();
+  if (box && S.tab === 'home') box.innerHTML = taskList();
 }
 async function loadKeys() {
   try { S.keys = (await api('keys')).items; } catch (e) { S.keys = []; toast(e.message, true); }
-  if (S.tab === 'tasks') render();
+  if (S.tab === 'home') render();
 }
 function readTaskInputs() {
-  const r = $('#recSecs'); if (r) S.recSecs = Math.max(1, Math.min(600, Number(r.value) || 10));
-  const o = $('#openTarget'); if (o) S.openTarget = o.value.trim();
-  const m = $('#minsIn'); if (m) S.mins = Math.max(1, Number(m.value) || 1);
-  const a = $('#atIn'); if (a) S.at = a.value;
+  const a = $('#atIn'); if (a && a.value) { S.at = a.value; }
 }
-async function go() {
-  readTaskInputs();
-  const ids = Object.keys(S.picks).filter((k) => S.picks[k]);
-  const actions = ids.map((id) => {
-    if (id.startsWith('ak:')) { const k = (S.keys || []).find((x) => 'ak:' + x.id === id); return { kind: 'autokey', id: id.slice(3), label: k ? k.title : '' }; }
-    if (id === 'rec') return { kind: 'rec', secs: S.recSecs };
-    if (id === 'open') return { kind: 'open', target: S.openTarget };
-    return { kind: id };
-  });
-  if (actions.some((a) => a.kind === 'open' && !a.target)) { toast('Write what to open', true); return; }
-  const body = { actions };
-  if (S.when === 'in') body.minutes = S.mins;
-  if (S.when === 'at') {
-    if (!/^\d{2}:\d{2}$/.test(S.at)) { toast('Pick a time', true); return; }
-    const [h, m] = S.at.split(':').map(Number);
-    const d = new Date(); d.setHours(h, m, 0, 0);
-    if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
-    body.at = d.getTime();
+async function doTile(k) {
+  if (k === 'remote') { S.tab = 'remote'; render(); onTab(); return; }
+  if (k === 'open') { openPicker(); return; }
+  if (k === 'rec') {
+    sheet(`<h3>🎥 Record the screen</h3><p class="muted">How long?</p>
+      <div class="tiles three">${[5, 10, 30, 60, 120, 300].map((n) => `<button class="tile" data-recs="${n}"><i>${n < 60 ? n : n / 60}</i><span>${n < 60 ? 'seconds' : n === 60 ? 'minute' : 'minutes'}</span></button>`).join('')}</div>
+      <div class="acts"><button class="btn" data-act="closeSheet">Cancel</button></div>`);
+    $('#sheetCard').onclick = (e) => { const b = e.target.closest('[data-recs]'); if (b) { $('#sheetCard').onclick = null; closeSheet(); runOrSchedule({ kind: 'rec', secs: Number(b.dataset.recs) }); } };
+    return;
   }
-  const power = actions.find((a) => ['shutdown', 'restart', 'sleep'].includes(a.kind));
-  if (power && S.when === 'now' && !(await ask(`${actionLabel(power)} now?`, 'You will lose the connection to your PC until it is back on.', 'Yes, do it'))) return;
+  runOrSchedule({ kind: k });
+}
+// Runs one task now, or schedules it when "Later" is on.
+async function runOrSchedule(action, now) {
+  readTaskInputs();
+  const later = S.later && !now;
+  const body = { actions: [action] };
+  if (later) {
+    if (S.when === 'at') {
+      if (!/^\d{2}:\d{2}$/.test(S.at)) { toast('Pick a time', true); return; }
+      body.at = atTime();
+    } else body.minutes = S.mins;
+  }
+  if (POWER.includes(action.kind) && !(await ask(`${actionLabel(action)}${later ? ' ' + laterText() : ' now'}?`, 'You will lose the connection to your PC until it is back on.', 'Yes, do it'))) return;
   try {
     await api('tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    toast(S.when === 'now' ? 'Sent to your PC' : 'Scheduled ✓');
-    S.picks = {};
-    render();
+    toast(later ? `Scheduled ${laterText()} ✓` : action.kind === 'rec' ? `Recording ${action.secs} s…` : 'Sent to your PC ✓');
+    if (S.tab === 'home') render();
     setTimeout(loadTasks, 400); setTimeout(loadTasks, 2500);
   } catch (e) { toast(e.message, true); }
+}
+
+// ---------- open picker: apps, folders, links ----------
+function openPicker() {
+  S.picker = { tab: 'apps', path: '', items: null, q: '' };
+  pickerRender();
+  if (S.apps == null) api('apps').then((j) => { S.apps = j.items; }, (e) => { S.apps = []; toast(e.message, true); }).then(() => { if (S.picker && S.picker.tab === 'apps') pickerRender(); });
+}
+function pickerRender() {
+  const P = S.picker;
+  let body = '';
+  if (P.tab === 'apps') {
+    body = S.apps == null ? '<div class="empty"><span class="spin"></span><p class="muted small">Finding the apps on your PC…</p></div>'
+      : `<input class="field" id="pickQ" type="search" placeholder="Search apps" value="${esc(P.q)}" />
+        <div class="list pick-list">${S.apps.map((a, i) => `<button class="item" data-act="pickApp" data-i="${i}" data-name="${esc(a.name.toLowerCase())}">
+          <span class="ic">${a.icon ? `<img src="${esc(a.icon)}" alt="" />` : '🧩'}</span><span class="tx"><b>${esc(a.name)}</b></span><span class="go">▶</span></button>`).join('') || '<div class="empty">No apps found</div>'}</div>`;
+  } else if (P.tab === 'folders') {
+    const info = S.info || {};
+    if (!P.path) {
+      const roots = [...(info.places || []).map((p) => [p.name, p.path]), ...(info.drives || []).map((d) => ['Drive ' + d.replace(/\\$/, ''), d])];
+      body = `<div class="list pick-list">${roots.map(([n, p]) => `<button class="item" data-act="pickDir" data-p="${esc(p)}"><span class="ic">${/^[A-Z]:\\$/.test(p) ? '💽' : '📁'}</span><span class="tx"><b>${esc(n)}</b></span><span class="go">›</span></button>`).join('')}</div>`;
+    } else {
+      const dirs = (P.items || []).filter((x) => x.dir);
+      body = `<div class="crumbs"><button class="btn" data-act="pickDir" data-p="${esc(P.parent || '')}">↑ Up</button><span class="path"><span dir="ltr">${esc(P.path)}</span></span></div>
+        <button class="btn primary block" data-act="pickOpenDir" data-p="${esc(P.path)}">📂 Open this folder on the PC</button>
+        <div class="list pick-list">${P.items == null ? '<div class="empty"><span class="spin"></span></div>'
+          : dirs.map((d) => `<button class="item" data-act="pickDir" data-p="${esc(d.path)}"><span class="ic">📁</span><span class="tx"><b>${esc(d.name)}</b></span><span class="go">›</span></button>`).join('') || '<div class="empty">No folders inside</div>'}</div>`;
+    }
+  } else {
+    const quick = [['YouTube', 'https://www.youtube.com'], ['Google', 'https://www.google.com'], ['Facebook', 'https://www.facebook.com'], ['Gmail', 'https://mail.google.com']];
+    body = `<input class="field" id="pickLinkIn" type="url" inputmode="url" placeholder="youtube.com or any web address" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <button class="btn primary block" style="margin-top:8px" data-act="pickLink">🔗 Open on the PC</button>
+      <div class="chips" style="margin-top:12px">${quick.map(([n, u]) => `<button class="chip" data-quicklink="${esc(u)}">${esc(n)}</button>`).join('')}</div>`;
+  }
+  sheet(`<h3>📂 Open on the PC${S.later ? ' <span class="muted small">' + esc(laterText()) + '</span>' : ''}</h3>
+    <div class="seg">${[['apps', 'Apps'], ['folders', 'Folders'], ['link', 'Link']].map(([k, t]) => `<button class="${P.tab === k ? 'on' : ''}" data-act="pickTab" data-v="${k}">${t}</button>`).join('')}</div>
+    <div class="pick-body">${body}</div>
+    <div class="acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
+  const q = $('#pickQ');
+  if (q) q.oninput = () => { P.q = q.value; const t = q.value.toLowerCase(); document.querySelectorAll('[data-act="pickApp"]').forEach((b) => { b.style.display = b.dataset.name.includes(t) ? '' : 'none'; }); };
+  if (q && P.q) q.oninput();
+  document.querySelectorAll('[data-quicklink]').forEach((b) => { b.onclick = () => { closeSheet(); runOrSchedule({ kind: 'open', target: b.dataset.quicklink, label: b.textContent }); }; });
+}
+async function pickerLs(p) {
+  const P = S.picker;
+  P.path = p; P.items = null; pickerRender();
+  if (!p) return;
+  try { const j = await api('ls?' + new URLSearchParams({ p })); P.items = j.items; P.parent = j.parent || ''; P.path = j.path; } catch (e) { P.items = []; toast(e.message, true); }
+  if (S.picker === P) pickerRender();
+}
+
+// ---------- remote: touchpad, media keys, typing ----------
+const VK = {
+  prev: [0xB1], play: [0xB3], next: [0xB0], voldown: [0xAE], mute: [0xAD], volup: [0xAF],
+  space: [0x20], left: [0x25], right: [0x27], up: [0x26], down: [0x28], f: [0x46], k: [0x4B], esc: [0x1B],
+  enter: [0x0D], back: [0x08], alttab: [0x12, 0x09], fs: [0x7A], close: [0x12, 0x73], desk: [0x5B, 0x44],
+};
+function remoteView() {
+  const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
+  return `<div class="pad" id="pad"><span>Touchpad</span><small>Move a finger to move the mouse · Tap to click<br>Two-finger tap = right click · Two fingers up/down = scroll</small></div>
+    <div class="pad-btns"><button class="btn" id="btnL">Left click</button><button class="btn" id="btnR">Right click</button></div>
+    <h2>Media (YouTube, music, videos)</h2>
+    <div class="keys six">${b('prev', '⏮', 'Prev')}${b('play', '⏯', 'Play/Pause', 'primary')}${b('next', '⏭', 'Next')}${b('voldown', '🔉', 'Vol −')}${b('mute', '🔇', 'Mute')}${b('volup', '🔊', 'Vol +')}</div>
+    <h2>Video player keys</h2>
+    <div class="keys">${b('left', '⏪', '5 s back')}${b('space', '⏯', 'Space')}${b('right', '⏩', '5 s ahead')}${b('f', '⛶', 'Full screen')}${b('esc', '⎋', 'Esc')}${b('alttab', '🗔', 'Switch app')}${b('up', '⬆️', 'Up')}${b('down', '⬇️', 'Down')}${b('desk', '🖥️', 'Desktop')}</div>
+    <h2>Type on the PC</h2>
+    <div class="row"><input class="field" id="typeIn" placeholder="Type here, it appears on the PC" autocomplete="off" enterkeyhint="send" /><button class="btn primary" data-act="sendText">Send</button></div>
+    <div class="keys" style="margin-top:8px">${b('enter', '↵', 'Enter')}${b('back', '⌫', 'Backspace')}${b('close', '✕', 'Close window', 'danger')}</div>
+    <p class="muted small" style="margin-top:12px">Open the <b>Live</b> tab at the same time on another device, or switch to it to see the screen.</p>`;
+}
+let inQ = [];
+let inTimer = null;
+function input(events) {
+  inQ.push(...events);
+  if (!inTimer) inTimer = setTimeout(flushInput, 40);
+}
+async function flushInput() {
+  inTimer = null;
+  if (!inQ.length) return;
+  // Mouse moves in one batch are added up, so a slow link does not fall behind.
+  const out = [];
+  for (const e of inQ.splice(0)) {
+    const last = out[out.length - 1];
+    if (e.t === 'm' && last && last.t === 'm') { last.x += e.x; last.y += e.y; } else if (e.t === 'w' && last && last.t === 'w') last.n += e.n; else out.push({ ...e });
+  }
+  try { await api('input', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ events: out }) }); } catch (e) { toast(e.message, true); }
+}
+function sendKeys(name) {
+  const ks = VK[name];
+  if (ks) input([{ t: 'k', keys: ks }]);
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+function sendText(enter) {
+  const el = $('#typeIn');
+  const s = el ? el.value : '';
+  const ev = [];
+  if (s) ev.push({ t: 'txt', s });
+  if (enter) ev.push({ t: 'k', keys: VK.enter });
+  if (ev.length) input(ev);
+  if (el) el.value = '';
+}
+function bindPad() {
+  const pad = $('#pad');
+  if (!pad) return;
+  const pts = new Map();
+  let start = 0; let moved = 0; let maxPts = 0; let scrollAcc = 0;
+  const speed = (d) => d * (Math.abs(d) > 6 ? 2.6 : 1.6);
+  pad.addEventListener('pointerdown', (e) => {
+    pad.setPointerCapture(e.pointerId);
+    if (!pts.size) { start = Date.now(); moved = 0; maxPts = 0; scrollAcc = 0; }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    maxPts = Math.max(maxPts, pts.size);
+    e.preventDefault();
+  });
+  pad.addEventListener('pointermove', (e) => {
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x; const dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (pts.size === 1) input([{ t: 'm', x: Math.round(speed(dx)), y: Math.round(speed(dy)) }]);
+    else if ([...pts.keys()][0] === e.pointerId) {
+      scrollAcc += dy;
+      const n = Math.trunc(scrollAcc / 18);
+      if (n) { scrollAcc -= n * 18; input([{ t: 'w', n }]); }
+    }
+    e.preventDefault();
+  });
+  const end = (e) => {
+    if (!pts.delete(e.pointerId) || pts.size) return;
+    if (Date.now() - start < 300 && moved < 12) {
+      input([{ t: 'c', b: maxPts >= 2 ? 'r' : 'l' }]);
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+  };
+  pad.addEventListener('pointerup', end);
+  pad.addEventListener('pointercancel', end);
+  // Hold "Left click" to drag with the other finger on the touchpad.
+  const L = $('#btnL'); const R = $('#btnR');
+  let held = false; let downAt = 0;
+  L.addEventListener('pointerdown', (e) => { e.preventDefault(); downAt = Date.now(); held = false; L._t = setTimeout(() => { held = true; L.classList.add('on'); input([{ t: 'd', b: 'l' }]); }, 350); });
+  const lUp = () => { clearTimeout(L._t); if (held) { input([{ t: 'u', b: 'l' }]); L.classList.remove('on'); held = false; } else if (Date.now() - downAt < 350) input([{ t: 'c', b: 'l' }]); downAt = 0; };
+  L.addEventListener('pointerup', lUp);
+  L.addEventListener('pointercancel', lUp);
+  R.addEventListener('click', () => input([{ t: 'c', b: 'r' }]));
+}
+
+// ---------- Assistant ----------
+const AI_IDEAS = ['Every day at 9 PM take a screenshot', 'When I type @@ write my email', 'Open YouTube with Ctrl+Alt+Y', 'Lock the PC at 11 PM every night'];
+function aiView() {
+  const msgs = S.chat.map((m) => m.role === 'user' ? `<div class="msg me"><span class="t">${esc(m.text)}</span></div>`
+    : `<div class="msg ai${m.bad ? ' bad' : ''}"><span class="t">${esc(m.text)}</span>${(m.added || []).map((a) => `<div class="made">
+        <b>⚡ ${esc(a.title || a.trigger || 'AutoKey')}</b><span>${esc([a.trigger, a.schedule, a.does].filter(Boolean).join(' · '))}</span>
+        <button class="btn sm" data-act="runKey" data-id="${esc(a.id)}">▶ Run now</button></div>`).join('')}
+        ${(m.problems || []).length ? `<div class="small" style="color:var(--bad)">${m.problems.map(esc).join('<br>')}</div>` : ''}</div>`).join('');
+  return `<div class="chat">
+    <div class="chat-log" id="chatLog">${msgs || `<div class="chat-hi"><b>✨ Assistant</b><p class="muted">Tell me what your PC should do, in Bangla, Banglish or English. I make the AutoKey on your PC, and you can run it from here.</p>
+      <div class="chips col">${AI_IDEAS.map((t) => `<button class="chip" data-act="aiChip">${esc(t)}</button>`).join('')}</div></div>`}
+      ${S.chatBusy ? '<div class="msg ai"><span class="spin sm"></span> Thinking… (the PC is making it)</div>' : ''}</div>
+    <div class="chat-in">
+      ${S.chat.length ? '<button class="icon-btn" data-act="aiNew" aria-label="New chat">＋</button>' : ''}
+      <textarea id="aiText" rows="1" placeholder="Write what the PC should do" ${S.chatBusy ? 'disabled' : ''}></textarea>
+      <button class="btn primary" data-act="aiSend" ${S.chatBusy ? 'disabled' : ''}>Send</button>
+    </div></div>`;
+}
+async function aiSend() {
+  const t = $('#aiText');
+  const text = t ? t.value.trim() : '';
+  if (!text || S.chatBusy) return;
+  S.chat.push({ role: 'user', text });
+  S.chatBusy = true; render(); onTab();
+  const history = S.chat.filter((m) => !m.bad).map((m) => ({ role: m.role, text: m.raw || m.text }));
+  try {
+    const r = await api('assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ history }) });
+    S.chat.push({ role: 'assistant', text: r.reply || (r.added && r.added.length ? 'Done.' : ''), raw: r.raw, added: r.added || [], problems: r.problems || [] });
+    if ((r.added || []).length) S.keys = null;
+  } catch (e) {
+    S.chat.push({ role: 'assistant', text: e.message, bad: true });
+  }
+  S.chatBusy = false;
+  if (S.tab === 'ai') { render(); onTab(); }
 }
 
 // ---------- PC (more) ----------
@@ -466,12 +654,6 @@ function moreView() {
   const others = store.pcs.map((p, i) => i === store.cur ? '' : `<button class="item" data-act="switch" data-i="${i}"><span class="ic">💻</span><span class="tx"><b>${esc(p.name)}</b><span>Switch to this PC</span></span></button>`).join('');
   const i = S.info;
   return `<div class="card"><b>💻 ${esc(pc().name)}</b><div class="muted small">${i ? `Windows user ${esc(i.user)} · AutoKeys ${esc(i.version)}` : esc(S.error || 'Not connected')}</div></div>
-    ${S.conn === 'online' ? `<h2>Quick actions</h2>
-    <div class="tools">
-      <button class="btn" data-act="quick" data-v="lock"><i>🔒</i>Lock</button>
-      <button class="btn" data-act="quick" data-v="sleep"><i>😴</i>Sleep</button>
-      <button class="btn" data-act="quick" data-v="shutdown"><i>⏻</i>Shut down</button>
-    </div>` : ''}
     ${others ? `<h2>Other PCs</h2><div class="list">${others}</div>` : ''}
     <h2>This phone</h2>
     <div class="list">
@@ -500,14 +682,16 @@ function onTab() {
   if (S.tab !== 'live') stopLive();
   if (S.conn !== 'online') return;
   if (S.tab === 'files' && !S.items.length && !S.loading && !S.search) openPath(S.path || (S.info.places[0] || {}).path || '');
-  if (S.tab === 'tasks') { if (S.keys == null) loadKeys(); loadTasks(); taskTimer = setInterval(() => { if (!document.hidden) loadTasks(); }, 4000); }
+  if (S.tab === 'home') { if (S.keys == null) loadKeys(); loadTasks(); taskTimer = setInterval(() => { if (!document.hidden) loadTasks(); }, 4000); }
+  if (S.tab === 'remote') bindPad();
+  if (S.tab === 'ai') { const l = $('#chatLog'); if (l) l.scrollTop = l.scrollHeight; }
 }
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) { if (e.target.id === 'sheet') closeSheet(); return; }
   const v = el.dataset.v;
   switch (el.dataset.act) {
-    case 'tab': if (S.tab === 'tasks') readTaskInputs(); if (v !== 'live') stopLive(); S.tab = v; render(); onTab(); break;
+    case 'tab': if (S.tab === 'home') readTaskInputs(); if (v !== 'live') stopLive(); S.tab = v; render(); onTab(); break;
     case 'refresh': stopLive(); S.items = []; S.keys = null; await connect(); break;
     case 'claim': claim(); break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
@@ -536,17 +720,33 @@ document.addEventListener('click', async (e) => {
       } catch (err) { toast(err.message, true); }
       break;
     }
-    case 'pick': break;
-    case 'when': readTaskInputs(); S.when = v; render(); break;
-    case 'mins': S.mins = Number(v); render(); break;
-    case 'go': go(); break;
-    case 'cancel': try { await api('tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cancel: el.dataset.id }) }); loadTasks(); } catch (err) { toast(err.message, true); } break;
-    case 'quick': {
-      const t = { lock: 'Lock the PC?', sleep: 'Put the PC to sleep?', shutdown: 'Shut down the PC?' }[v];
-      if (v !== 'lock' && !(await ask(t, 'You will lose the connection to your PC until it is back on.', 'Yes'))) return;
-      try { await api('run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: v }) }); toast('Done'); } catch (err) { toast(err.message, true); }
+    case 'later': readTaskInputs(); S.later = v === '1'; if (S.later && S.when === 'now') S.when = 'in'; render(); break;
+    case 'mins': S.when = 'in'; S.mins = Number(v); S.at = ''; render(); break;
+    case 'do': doTile(v); break;
+    case 'runKey': {
+      const k = (S.keys || []).find((x) => x.id === el.dataset.id);
+      const made = el.closest('.made');
+      runOrSchedule({ kind: 'autokey', id: el.dataset.id, label: k ? k.title : made ? made.querySelector('b').textContent.replace(/^⚡ /, '') : '' });
       break;
     }
+    case 'openOnPc': closeSheet(); runOrSchedule({ kind: 'open', target: el.dataset.p, label: el.dataset.n }, true); break;
+    case 'pickTab': S.picker.tab = v; S.picker.path = ''; pickerRender(); break;
+    case 'pickApp': { const a = S.apps[Number(el.dataset.i)]; closeSheet(); runOrSchedule({ kind: 'open', target: a.target, label: a.name }); break; }
+    case 'pickDir': pickerLs(el.dataset.p); break;
+    case 'pickOpenDir': closeSheet(); runOrSchedule({ kind: 'open', target: el.dataset.p, label: el.dataset.p.split('\\').filter(Boolean).pop() || el.dataset.p }); break;
+    case 'pickLink': {
+      let t = ($('#pickLinkIn').value || '').trim();
+      if (t && !/^https?:\/\//i.test(t)) t = 'https://' + t;
+      if (!/^https?:\/\/[^\s.]+\.[^\s]+/i.test(t)) { toast('Write a web address', true); return; }
+      closeSheet(); runOrSchedule({ kind: 'open', target: t, label: t.replace(/^https?:\/\//i, '') });
+      break;
+    }
+    case 'key': sendKeys(v); break;
+    case 'sendText': sendText(); break;
+    case 'aiSend': aiSend(); break;
+    case 'aiNew': S.chat = []; render(); break;
+    case 'aiChip': { const t = $('#aiText'); if (t) { t.value = el.textContent; aiSend(); } break; }
+    case 'cancel': try { await api('tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cancel: el.dataset.id }) }); loadTasks(); } catch (err) { toast(err.message, true); } break;
     case 'switch': stopLive(); store.cur = Number(el.dataset.i); saveStore(); resetPc(); connect(); break;
     case 'addPc': store.cur = store.pcs.length; render(); break;
     case 'forget':
@@ -558,17 +758,16 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
-  if (e.target.dataset && e.target.dataset.act === 'pick') {
-    readTaskInputs();
-    S.picks[e.target.dataset.id] = e.target.checked;
-    render();
-  }
+  if (e.target.id === 'atIn' && e.target.value) { S.at = e.target.value; S.when = 'at'; render(); }
   if (e.target.id === 'upFile' && e.target.files.length) upload(e.target.files);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'q') { const q = e.target.value.trim(); if (q) find(q); else { S.search = ''; openPath(S.path); } e.target.blur(); }
   if (e.target.id === 'pairCode') claim();
+  if (e.target.id === 'typeIn') { e.preventDefault(); sendText(true); }
+  if (e.target.id === 'aiText' && !e.shiftKey) { e.preventDefault(); aiSend(); }
+  if (e.target.id === 'pickLinkIn') $('[data-act="pickLink"]').click();
 });
 document.addEventListener('visibilitychange', () => {
   if (!pc()) return;
@@ -577,7 +776,7 @@ document.addEventListener('visibilitychange', () => {
   else if (S.conn === 'offline') connect();
 });
 
-function resetPc() { S.info = null; S.items = []; S.path = ''; S.keys = null; S.tasks = []; S.search = ''; S.tab = 'files'; S.conn = 'connecting'; }
+function resetPc() { S.info = null; S.items = []; S.path = ''; S.keys = null; S.tasks = []; S.search = ''; S.tab = 'home'; S.conn = 'connecting'; S.apps = null; S.chat = []; }
 function start() {
   resetPc();
   if (!pc()) { render(); return; }
