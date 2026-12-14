@@ -73,7 +73,7 @@ function connect() {
       } catch (e) { if (e.off || i === 5) return fail(e); }
       await new Promise((r) => setTimeout(r, 6000));
     }
-    return fail(new Error('Could not reach your PC. Is it on and connected to the internet?'));
+    return fail(new Error('Could not reach your PC. Is it on and connected to the internet? Trying again by itself…'));
   })().finally(() => { connecting = null; });
   return connecting;
 }
@@ -846,6 +846,9 @@ document.addEventListener('visibilitychange', () => {
   else if (S.conn === 'online' && S.tab === 'live') render();
   else if (S.conn === 'offline') connect();
 });
+
+// While the PC can't be reached, try again every 20 s (the PC makes a new address after sleep).
+setInterval(() => { if (pc() && S.conn === 'offline' && !document.hidden) connect(); }, 20000);
 
 function resetPc() { S.info = null; S.items = []; S.path = ''; S.keys = null; S.tasks = []; S.search = ''; S.tab = 'home'; S.conn = 'connecting'; S.apps = null; S.chat = []; }
 function start() {
