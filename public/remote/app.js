@@ -31,7 +31,7 @@ const S = {
   tab: 'home', conn: 'connecting', error: '', info: null,
   path: '', parent: '', items: [], search: '', loading: false,
   keys: null, tasks: [], when: 'in', mins: 5, at: '',
-  liveOn: false, later: false, apps: null, chat: [], chatBusy: false, picker: null,
+  liveOn: false, zoom: 1, steps: [], later: false, apps: null, chat: [], chatBusy: false, picker: null,
 };
 
 // ---------- talking to the PC ----------
@@ -163,11 +163,11 @@ function render() {
     </div>
     <div class="main" id="main">${S.conn === 'online' || S.tab === 'more' ? tabView() : stateView()}</div>
     <nav class="nav">
-      ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['remote', '🖱️', 'Remote'], ['live', '🖥️', 'Live'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
+      ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['live', '🖥️', 'Live PC'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
         `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><i>${i}</i>${t}</button>`).join('')}
     </nav>
   </div>`;
-  if (S.tab === 'live' && S.conn === 'online') startLive();
+  if (S.tab === 'live' && S.conn === 'online') { startLive(); bindPad(); applyZoom(); }
 }
 function stateView() {
   if (S.conn === 'offline') {
@@ -180,7 +180,6 @@ function tabView() {
   if (S.tab === 'files') return filesView();
   if (S.tab === 'live') return liveView();
   if (S.tab === 'home') return homeView();
-  if (S.tab === 'remote') return remoteView();
   if (S.tab === 'ai') return aiView();
   return moreView();
 }
@@ -316,16 +315,17 @@ function upload(files) {
 // ---------- live ----------
 function liveView() {
   return `<div class="live" id="live">
-      <img id="liveImg" alt="" />
+      <div class="live-in" id="liveIn"><img id="liveImg" alt="" /></div>
       <div class="tag" id="liveTag">Connecting…</div>
-      <button class="icon-btn close" data-act="full" aria-label="Close">✕</button>
+      <div class="live-ctl">
+        <button class="icon-btn" data-act="zoomOut" aria-label="Zoom out">−</button>
+        <span class="zl" id="zoomLbl">${Math.round(S.zoom * 100)}%</span>
+        <button class="icon-btn" data-act="zoomIn" aria-label="Zoom in">＋</button>
+        <button class="icon-btn" data-act="shot" aria-label="Screenshot">📸</button>
+        <button class="icon-btn" data-act="full" aria-label="Exit full screen">✕</button>
+      </div>
     </div>
-    <div class="tools">
-      <button class="btn" data-act="full"><i>⛶</i>Full screen</button>
-      <button class="btn" data-act="zoom"><i>🔍</i>Zoom</button>
-      <button class="btn" data-act="shot"><i>📸</i>Screenshot</button>
-    </div>
-    <p class="muted small" style="margin-top:12px">You are watching your PC screen. Turn the phone sideways for a bigger view. The PC only sends pictures while this page is open.</p>`;
+    ${remoteView()}`;
 }
 let liveRun = 0;
 function startLive() {
@@ -355,6 +355,26 @@ function startLive() {
     }
   }
 }
+// Zoom: the picture gets wider than the box, and the box scrolls to every side.
+function setZoom(d) {
+  const steps = [1, 1.5, 2, 3, 4];
+  const box = $('#liveIn');
+  const i = Math.max(0, Math.min(steps.length - 1, steps.indexOf(S.zoom) + d));
+  if (steps[i] === S.zoom) return;
+  // Keep the middle of what you see in the middle.
+  const cx = box ? (box.scrollLeft + box.clientWidth / 2) / (box.scrollWidth || 1) : 0.5;
+  const cy = box ? (box.scrollTop + box.clientHeight / 2) / (box.scrollHeight || 1) : 0.5;
+  S.zoom = steps[i];
+  applyZoom();
+  if (box) { box.scrollLeft = cx * box.scrollWidth - box.clientWidth / 2; box.scrollTop = cy * box.scrollHeight - box.clientHeight / 2; }
+}
+function applyZoom() {
+  const live = $('#live'); const img = $('#liveImg');
+  if (!live || !img) return;
+  live.classList.toggle('zoomed', S.zoom > 1);
+  img.style.width = S.zoom > 1 ? S.zoom * 100 + '%' : '';
+  const l = $('#zoomLbl'); if (l) l.textContent = Math.round(S.zoom * 100) + '%';
+}
 function stopLive() {
   liveRun++;
   S.liveOn = false;
@@ -365,7 +385,7 @@ function stopLive() {
 // ---------- home: one tap tasks, now or later ----------
 const TILES = [
   ['shot', '📸', 'Screenshot'], ['rec', '🎥', 'Record screen'], ['open', '📂', 'Open app, folder or link'],
-  ['remote', '🖱️', 'Mouse & media'], ['lock', '🔒', 'Lock'], ['sleep', '😴', 'Sleep'],
+  ['steps', '🧩', 'Many steps'], ['lock', '🔒', 'Lock'], ['sleep', '😴', 'Sleep'],
   ['restart', '🔄', 'Restart'], ['shutdown', '⏻', 'Shut down'],
 ];
 const POWER = ['shutdown', 'restart', 'sleep'];
@@ -437,40 +457,45 @@ function readTaskInputs() {
   const a = $('#atIn'); if (a && a.value) { S.at = a.value; }
 }
 async function doTile(k) {
-  if (k === 'remote') { S.tab = 'remote'; render(); onTab(); return; }
+  if (k === 'remote') { S.tab = 'live'; render(); onTab(); return; }
+  if (k === 'steps') { S.steps = S.steps || []; stepsSheet(); return; }
   if (k === 'open') { openPicker(); return; }
-  if (k === 'rec') {
+  if (k === 'rec') { recSheet((a) => runOrSchedule(a)); return; }
+  runOrSchedule({ kind: k });
+}
+function recSheet(done) {
+  {
     sheet(`<h3>🎥 Record the screen</h3><p class="muted">How long?</p>
       <div class="tiles three">${[5, 10, 30, 60, 120, 300].map((n) => `<button class="tile" data-recs="${n}"><i>${n < 60 ? n : n / 60}</i><span>${n < 60 ? 'seconds' : n === 60 ? 'minute' : 'minutes'}</span></button>`).join('')}</div>
       <div class="acts"><button class="btn" data-act="closeSheet">Cancel</button></div>`);
-    $('#sheetCard').onclick = (e) => { const b = e.target.closest('[data-recs]'); if (b) { $('#sheetCard').onclick = null; closeSheet(); runOrSchedule({ kind: 'rec', secs: Number(b.dataset.recs) }); } };
-    return;
+    $('#sheetCard').onclick = (e) => { const b = e.target.closest('[data-recs]'); if (b) { $('#sheetCard').onclick = null; closeSheet(); done({ kind: 'rec', secs: Number(b.dataset.recs) }); } };
   }
-  runOrSchedule({ kind: k });
 }
 // Runs one task now, or schedules it when "Later" is on.
 async function runOrSchedule(action, now) {
   readTaskInputs();
   const later = S.later && !now;
-  const body = { actions: [action] };
+  const list = Array.isArray(action) ? action : [action];
+  const body = { actions: list };
   if (later) {
     if (S.when === 'at') {
       if (!/^\d{2}:\d{2}$/.test(S.at)) { toast('Pick a time', true); return; }
       body.at = atTime();
     } else body.minutes = S.mins;
   }
-  if (POWER.includes(action.kind) && !(await ask(`${actionLabel(action)}${later ? ' ' + laterText() : ' now'}?`, 'You will lose the connection to your PC until it is back on.', 'Yes, do it'))) return;
+  const power = list.find((a) => POWER.includes(a.kind));
+  if (power && !(await ask(`${actionLabel(power)}${later ? ' ' + laterText() : ' now'}?`, 'You will lose the connection to your PC until it is back on.', 'Yes, do it'))) return;
   try {
     await api('tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    toast(later ? `Scheduled ${laterText()} ✓` : action.kind === 'rec' ? `Recording ${action.secs} s…` : 'Sent to your PC ✓');
+    toast(later ? `Scheduled ${laterText()} ✓` : list.length === 1 && list[0].kind === 'rec' ? `Recording ${list[0].secs} s…` : 'Sent to your PC ✓');
     if (S.tab === 'home') render();
     setTimeout(loadTasks, 400); setTimeout(loadTasks, 2500);
   } catch (e) { toast(e.message, true); }
 }
 
 // ---------- open picker: apps, folders, links ----------
-function openPicker() {
-  S.picker = { tab: 'apps', path: '', items: null, q: '' };
+function openPicker(onPick) {
+  S.picker = { tab: 'apps', path: '', items: null, q: '', onPick };
   pickerRender();
   if (S.apps == null) api('apps').then((j) => { S.apps = j.items; }, (e) => { S.apps = []; toast(e.message, true); }).then(() => { if (S.picker && S.picker.tab === 'apps') pickerRender(); });
 }
@@ -507,7 +532,12 @@ function pickerRender() {
   const q = $('#pickQ');
   if (q) q.oninput = () => { P.q = q.value; const t = q.value.toLowerCase(); document.querySelectorAll('[data-act="pickApp"]').forEach((b) => { b.style.display = b.dataset.name.includes(t) ? '' : 'none'; }); };
   if (q && P.q) q.oninput();
-  document.querySelectorAll('[data-quicklink]').forEach((b) => { b.onclick = () => { closeSheet(); runOrSchedule({ kind: 'open', target: b.dataset.quicklink, label: b.textContent }); }; });
+  document.querySelectorAll('[data-quicklink]').forEach((b) => { b.onclick = () => { closeSheet(); pickDone({ kind: 'open', target: b.dataset.quicklink, label: b.textContent }); }; });
+}
+function pickDone(a) {
+  const cb = S.picker && S.picker.onPick;
+  S.picker = null;
+  if (cb) cb(a); else runOrSchedule(a);
 }
 async function pickerLs(p) {
   const P = S.picker;
@@ -515,6 +545,35 @@ async function pickerLs(p) {
   if (!p) return;
   try { const j = await api('ls?' + new URLSearchParams({ p })); P.items = j.items; P.parent = j.parent || ''; P.path = j.path; } catch (e) { P.items = []; toast(e.message, true); }
   if (S.picker === P) pickerRender();
+}
+
+// ---------- many steps: one task with several actions, run in order ----------
+const STEP_KINDS = [['shot', '📸', 'Screenshot'], ['rec', '🎥', 'Record'], ['open', '📂', 'Open…'], ['autokey', '⚡', 'AutoKey…'],
+  ['lock', '🔒', 'Lock'], ['sleep', '😴', 'Sleep'], ['restart', '🔄', 'Restart'], ['shutdown', '⏻', 'Shut down']];
+function stepsSheet() {
+  const st = S.steps;
+  sheet(`<h3>🧩 Many steps</h3>
+    <p class="muted small">Add steps. The PC does them one after another${S.later ? ', ' + esc(laterText()) : ''}.</p>
+    <div class="list steps">${st.map((a, i) => `<div class="item"><span class="ic">${i + 1}</span><span class="tx"><b>${esc(actionLabel(a))}</b></span>
+      ${i ? `<button class="btn sm" data-act="stepUp" data-i="${i}" aria-label="Move up">↑</button>` : ''}<button class="btn sm danger" data-act="stepDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('') || '<div class="empty">No steps yet. Tap below to add.</div>'}</div>
+    <h2>Add a step</h2>
+    <div class="tiles">${STEP_KINDS.map(([k, i, t]) => `<button class="tile" data-act="stepAdd" data-v="${k}"><i>${i}</i><span>${t}</span></button>`).join('')}</div>
+    <div class="acts"><button class="btn primary" data-act="stepsGo" ${st.length ? '' : 'disabled'}>${S.later ? '⏱ Schedule ' + esc(laterText()) : '▶ Do it now'}${st.length ? ` (${st.length} step${st.length > 1 ? 's' : ''})` : ''}</button>
+    <button class="btn" data-act="closeSheet">Close</button></div>`);
+}
+function stepAdd(k) {
+  if (k === 'rec') { recSheet((a) => { S.steps.push(a); stepsSheet(); }); return; }
+  if (k === 'open') { openPicker((a) => { S.steps.push(a); stepsSheet(); }); return; }
+  if (k === 'autokey') {
+    const show = () => sheet(`<h3>⚡ Pick an AutoKey</h3><div class="list pick-list">${S.keys == null ? '<div class="empty"><span class="spin"></span></div>'
+      : S.keys.map((x, i) => `<button class="item" data-act="stepKey" data-i="${i}"><span class="ic">⚡</span><span class="tx"><b>${esc(x.title)}</b></span><span class="go">＋</span></button>`).join('') || '<div class="empty">No AutoKeys yet</div>'}</div>
+      <div class="acts"><button class="btn" data-act="stepsBack">Back</button></div>`);
+    show();
+    if (S.keys == null) api('keys').then((j) => { S.keys = j.items; }, () => { S.keys = []; }).then(show);
+    return;
+  }
+  S.steps.push({ kind: k });
+  stepsSheet();
 }
 
 // ---------- remote: touchpad, media keys, typing ----------
@@ -527,6 +586,12 @@ function remoteView() {
   const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
   return `<div class="pad" id="pad"><span>Touchpad</span><small>Move a finger to move the mouse · Tap to click<br>Two-finger tap = right click · Two fingers up/down = scroll</small></div>
     <div class="pad-btns"><button class="btn" id="btnL">Left click</button><button class="btn" id="btnR">Right click</button></div>
+    <div class="tools four">
+      <button class="btn" data-act="full"><i>⛶</i>Full screen</button>
+      <button class="btn" data-act="zoomOut"><i>🔍</i>Zoom −</button>
+      <button class="btn" data-act="zoomIn"><i>🔎</i>Zoom +</button>
+      <button class="btn" data-act="shot"><i>📸</i>Screenshot</button>
+    </div>
     <h2>Media (YouTube, music, videos)</h2>
     <div class="keys six">${b('prev', '⏮', 'Prev')}${b('play', '⏯', 'Play/Pause', 'primary')}${b('next', '⏭', 'Next')}${b('voldown', '🔉', 'Vol −')}${b('mute', '🔇', 'Mute')}${b('volup', '🔊', 'Vol +')}</div>
     <h2>Video player keys</h2>
@@ -534,7 +599,7 @@ function remoteView() {
     <h2>Type on the PC</h2>
     <div class="row"><input class="field" id="typeIn" placeholder="Type here, it appears on the PC" autocomplete="off" enterkeyhint="send" /><button class="btn primary" data-act="sendText">Send</button></div>
     <div class="keys" style="margin-top:8px">${b('enter', '↵', 'Enter')}${b('back', '⌫', 'Backspace')}${b('close', '✕', 'Close window', 'danger')}</div>
-    <p class="muted small" style="margin-top:12px">Open the <b>Live</b> tab at the same time on another device, or switch to it to see the screen.</p>`;
+    <p class="muted small" style="margin-top:12px">The PC only sends the screen while this page is open. Turn the phone sideways in full screen for a bigger view.</p>`;
 }
 let inQ = [];
 let inTimer = null;
@@ -683,7 +748,6 @@ function onTab() {
   if (S.conn !== 'online') return;
   if (S.tab === 'files' && !S.items.length && !S.loading && !S.search) openPath(S.path || (S.info.places[0] || {}).path || '');
   if (S.tab === 'home') { if (S.keys == null) loadKeys(); loadTasks(); taskTimer = setInterval(() => { if (!document.hidden) loadTasks(); }, 4000); }
-  if (S.tab === 'remote') bindPad();
   if (S.tab === 'ai') { const l = $('#chatLog'); if (l) l.scrollTop = l.scrollHeight; }
 }
 document.addEventListener('click', async (e) => {
@@ -701,8 +765,9 @@ document.addEventListener('click', async (e) => {
     case 'share': closeSheet(); share(el.dataset.p, el.dataset.n); break;
     case 'closeSheet': closeSheet(); break;
     case 'upload': $('#upFile').click(); break;
-    case 'full': $('#live').classList.toggle('full'); break;
-    case 'zoom': $('#live').classList.toggle('zoom'); break;
+    case 'full': $('#live').classList.toggle('full'); document.body.classList.toggle('noscroll', $('#live').classList.contains('full')); applyZoom(); break;
+    case 'zoomIn': setZoom(1); break;
+    case 'zoomOut': setZoom(-1); break;
     case 'shot': {
       toast('Taking a screenshot…');
       try {
@@ -731,17 +796,23 @@ document.addEventListener('click', async (e) => {
     }
     case 'openOnPc': closeSheet(); runOrSchedule({ kind: 'open', target: el.dataset.p, label: el.dataset.n }, true); break;
     case 'pickTab': S.picker.tab = v; S.picker.path = ''; pickerRender(); break;
-    case 'pickApp': { const a = S.apps[Number(el.dataset.i)]; closeSheet(); runOrSchedule({ kind: 'open', target: a.target, label: a.name }); break; }
+    case 'pickApp': { const a = S.apps[Number(el.dataset.i)]; closeSheet(); pickDone({ kind: 'open', target: a.target, label: a.name }); break; }
     case 'pickDir': pickerLs(el.dataset.p); break;
-    case 'pickOpenDir': closeSheet(); runOrSchedule({ kind: 'open', target: el.dataset.p, label: el.dataset.p.split('\\').filter(Boolean).pop() || el.dataset.p }); break;
+    case 'pickOpenDir': closeSheet(); pickDone({ kind: 'open', target: el.dataset.p, label: el.dataset.p.split('\\').filter(Boolean).pop() || el.dataset.p }); break;
     case 'pickLink': {
       let t = ($('#pickLinkIn').value || '').trim();
       if (t && !/^https?:\/\//i.test(t)) t = 'https://' + t;
       if (!/^https?:\/\/[^\s.]+\.[^\s]+/i.test(t)) { toast('Write a web address', true); return; }
-      closeSheet(); runOrSchedule({ kind: 'open', target: t, label: t.replace(/^https?:\/\//i, '') });
+      closeSheet(); pickDone({ kind: 'open', target: t, label: t.replace(/^https?:\/\//i, '') });
       break;
     }
     case 'key': sendKeys(v); break;
+    case 'stepAdd': stepAdd(v); break;
+    case 'stepDel': S.steps.splice(Number(el.dataset.i), 1); stepsSheet(); break;
+    case 'stepUp': { const i = Number(el.dataset.i); if (i > 0) { [S.steps[i - 1], S.steps[i]] = [S.steps[i], S.steps[i - 1]]; } stepsSheet(); break; }
+    case 'stepKey': { const k = (S.keys || [])[Number(el.dataset.i)]; if (k) S.steps.push({ kind: 'autokey', id: k.id, label: k.title }); stepsSheet(); break; }
+    case 'stepsBack': stepsSheet(); break;
+    case 'stepsGo': { const list = S.steps.slice(); if (!list.length) { toast('Add a step first', true); return; } closeSheet(); S.steps = []; runOrSchedule(list); break; }
     case 'sendText': sendText(); break;
     case 'aiSend': aiSend(); break;
     case 'aiNew': S.chat = []; render(); break;
