@@ -36,7 +36,7 @@ const S = {
 
 // ---------- talking to the PC ----------
 async function where(p) {
-  const r = await fetch(SERVER + '/remote/where?id=' + encodeURIComponent(p.id), { cache: 'no-store' });
+  const r = await fetch(SERVER + '/remote/where?id=' + encodeURIComponent(p.id), { cache: 'no-store', signal: timeout(10000) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 404) throw Object.assign(new Error('This PC is not connected. Turn on Settings > Phone app in AutoKeys.'), { off: true });
   if (!j.ok) throw new Error(j.error || 'Could not reach the AutoKeys server');
@@ -49,6 +49,8 @@ function timeout(ms) { const c = new AbortController(); setTimeout(() => c.abort
 
 async function tryInfo(url) {
   const r = await fetch(url + '/r/' + pc().key + '/info', { cache: 'no-store', signal: timeout(9000) });
+  // A readable answer can only come from the PC (other servers send no CORS header), so 404 here
+  // really means the key was changed (Unlink all phones).
   if (r.status === 404) throw Object.assign(new Error('This phone is no longer linked to the PC. Scan the new QR code.'), { unlinked: true });
   const j = await r.json();
   if (!j.ok) throw new Error(j.error || 'PC error');
@@ -57,25 +59,33 @@ async function tryInfo(url) {
 
 // Finds the PC: the last known address first, then the address book (a new address can take
 // up to a minute to show there, so it tries a few times).
+// Every step has a time limit, and a new try replaces one that got stuck (a phone can freeze a
+// request when the app goes to the background), so it never stays on "Connecting" for good.
 let connecting = null;
-function connect() {
-  if (connecting) return connecting;
-  connecting = (async () => {
+let connectRun = 0;
+let connectStarted = 0;
+function connect(force) {
+  if (connecting && !force && Date.now() - connectStarted < 90000) return connecting;
+  const run = ++connectRun;
+  connectStarted = Date.now();
+  const mine = (async () => {
     const p = pc();
+    const stale = () => run !== connectRun;
     S.conn = 'connecting'; S.error = ''; render();
-    if (p.url) { try { S.info = await tryInfo(p.url); return online(); } catch (e) { if (e.unlinked) return fail(e); } }
+    if (p.url) { try { const info = await tryInfo(p.url); if (stale()) return; S.info = info; return online(); } catch (e) { if (stale()) return; if (e.unlinked) return fail(e); } }
     for (let i = 0; i < 6; i++) {
       try {
         const w = await where(p);
-        if (w.url !== p.url || i === 0) {
-          try { S.info = await tryInfo(w.url); p.url = w.url; saveStore(); return online(); } catch (e) { if (e.unlinked) return fail(e); }
-        }
-      } catch (e) { if (e.off || i === 5) return fail(e); }
+        if (stale()) return;
+        try { const info = await tryInfo(w.url); if (stale()) return; S.info = info; p.url = w.url; saveStore(); return online(); } catch (e) { if (stale()) return; if (e.unlinked) return fail(e); }
+      } catch (e) { if (stale()) return; if (e.off || i === 5) return fail(e); }
       await new Promise((r) => setTimeout(r, 6000));
+      if (stale()) return;
     }
-    return fail(new Error('Could not reach your PC. Is it on and connected to the internet? Trying again by itself…'));
-  })().finally(() => { connecting = null; });
-  return connecting;
+    return fail(new Error('Could not reach your PC. It may be asleep or off. Trying again by itself…'));
+  })().finally(() => { if (connecting === mine) connecting = null; });
+  connecting = mine;
+  return mine;
 }
 function online() {
   S.conn = 'online';
@@ -91,7 +101,7 @@ async function api(path, opts = {}, retry = true) {
     r = await fetch(base() + path, { cache: 'no-store', ...opts });
   } catch (e) {
     if (!retry || opts.signal) throw e;
-    await connect();
+    await connect(true);
     if (S.conn !== 'online') throw new Error(S.error || 'Not connected');
     return api(path, opts, false);
   }
@@ -756,7 +766,7 @@ document.addEventListener('click', async (e) => {
   const v = el.dataset.v;
   switch (el.dataset.act) {
     case 'tab': if (S.tab === 'home') readTaskInputs(); if (v !== 'live') stopLive(); S.tab = v; render(); onTab(); break;
-    case 'refresh': stopLive(); S.items = []; S.keys = null; await connect(); break;
+    case 'refresh': stopLive(); S.items = []; S.keys = null; await connect(true); break;
     case 'claim': claim(); break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
     case 'open': openPath(el.dataset.p); break;
@@ -843,12 +853,15 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => {
   if (!pc()) return;
   if (document.hidden) stopLive();
-  else if (S.conn === 'online' && S.tab === 'live') render();
-  else if (S.conn === 'offline') connect();
+  // Back in the app: check the PC is still there (its address may have changed meanwhile).
+  else if (S.conn === 'online') { tryInfo(pc().url).then((i) => { S.info = i; if (S.tab === 'live') render(); }, () => connect(true)); }
+  else connect(true);
 });
+window.addEventListener('pageshow', (e) => { if (e.persisted && pc()) connect(true); });
+window.addEventListener('online', () => { if (pc() && S.conn !== 'online') connect(true); });
 
 // While the PC can't be reached, try again every 20 s (the PC makes a new address after sleep).
-setInterval(() => { if (pc() && S.conn === 'offline' && !document.hidden) connect(); }, 20000);
+setInterval(() => { if (pc() && S.conn !== 'online' && !document.hidden) connect(); }, 20000);
 
 function resetPc() { S.info = null; S.items = []; S.path = ''; S.keys = null; S.tasks = []; S.search = ''; S.tab = 'home'; S.conn = 'connecting'; S.apps = null; S.chat = []; }
 function start() {
