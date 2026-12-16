@@ -195,3 +195,22 @@ body.noscroll .main { overflow: hidden; }
 .steps .ic { font-weight: 700; font-size: 15px; color: var(--accent); }
 .steps .item { gap: 8px; }
 .sheet-card .tiles { margin-top: 0; }
+
+/* Home shortcuts */
+.h2row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.h2row h2 { margin: 0; }
+.link { color: var(--accent); font-size: 14px; font-weight: 600; padding: 4px 2px; }
+.tile.add { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+.sheet-card .item .btn.sm[disabled] { opacity: .3; }
+.sheet-card .chips { margin-top: 6px; flex-wrap: wrap; overflow: visible; }
+
+/* Live PC: small controls on the screen itself */
+.live-bar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(16,17,20,.62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 2; }
+.live-bar button { min-width: 34px; height: 30px; padding: 0 8px; border-radius: 9px; background: rgba(255,255,255,.12); color: #fff; font-size: 13px; font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; }
+.live-bar button:active, .live-bar button.on { background: var(--accent); }
+.live-bar .sep { width: 1px; height: 18px; background: rgba(255,255,255,.2); margin: 0 2px; }
+.live.full .live-bar { display: none; }
+
+/* New app version banner */
+.upd-bar { display: block; width: 100%; padding: 10px 14px; background: linear-gradient(90deg, #2f8cff, #7a5cff); color: #fff; font-size: 14px; text-align: center; }
+.upd-bar b { text-decoration: underline; }

@@ -8,6 +8,31 @@ const SERVER = 'https://pixenor-automate-ai.thepixenor.workers.dev';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ---------- app version and updates ----------
+// Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
+const APP_VERSION = '2026.12.16';
+let newVersion = '';
+async function checkAppUpdate(manual) {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const j = await r.json();
+    newVersion = j.version && j.version !== APP_VERSION ? j.version : '';
+  } catch { if (manual) toast('Could not check for updates. Check the internet.', true); return; }
+  if (manual && !newVersion) toast('You have the latest version');
+  const bar = document.getElementById('updBar');
+  if (bar) bar.classList.toggle('hidden', !newVersion);
+  if (manual && newVersion) updateApp();
+}
+async function updateApp() {
+  toast('Updating…');
+  try {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg) await reg.update().catch(() => {});
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+  } catch { /* reload anyway */ }
+  location.reload();
+}
+
 // ---------- saved PCs ----------
 const LS = 'akRemote';
 function loadStore() { try { return JSON.parse(localStorage.getItem(LS)) || { pcs: [], cur: 0 }; } catch { return { pcs: [], cur: 0 }; } }
@@ -171,9 +196,10 @@ function render() {
       <button class="icon-btn" data-act="refresh" aria-label="Refresh">⟳</button>
       <button class="icon-btn" data-act="tab" data-v="more" aria-label="PC settings">⚙️</button>
     </div>
+    <button id="updBar" class="upd-bar${newVersion ? '' : ' hidden'}" data-act="appUpdate">✨ A new version of the app is ready · <b>Update</b></button>
     <div class="main" id="main">${S.conn === 'online' || S.tab === 'more' ? tabView() : stateView()}</div>
     <nav class="nav">
-      ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['live', '🖥️', 'Live PC'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
+      ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['media', '🎵', 'Media'], ['live', '🖥️', 'Live PC'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
         `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><i>${i}</i>${t}</button>`).join('')}
     </nav>
   </div>`;
@@ -189,6 +215,7 @@ function stateView() {
 function tabView() {
   if (S.tab === 'files') return filesView();
   if (S.tab === 'live') return liveView();
+  if (S.tab === 'media') return mediaView();
   if (S.tab === 'home') return homeView();
   if (S.tab === 'ai') return aiView();
   return moreView();
@@ -327,6 +354,15 @@ function liveView() {
   return `<div class="live" id="live">
       <div class="live-in" id="liveIn"><img id="liveImg" alt="" /></div>
       <div class="tag" id="liveTag">Connecting…</div>
+      <div class="live-bar">
+        <button id="btnL" aria-label="Left click (hold to drag)">L</button>
+        <button id="btnR" aria-label="Right click">R</button>
+        <span class="sep"></span>
+        <button data-act="zoomOut" aria-label="Zoom out">−</button>
+        <button data-act="zoomIn" aria-label="Zoom in">＋</button>
+        <button data-act="shot" aria-label="Screenshot">📸</button>
+        <button data-act="full" aria-label="Full screen">⛶</button>
+      </div>
       <div class="live-ctl">
         <button class="icon-btn" data-act="zoomOut" aria-label="Zoom out">−</button>
         <span class="zl" id="zoomLbl">${Math.round(S.zoom * 100)}%</span>
@@ -399,6 +435,41 @@ const TILES = [
   ['restart', '🔄', 'Restart'], ['shutdown', '⏻', 'Shut down'],
 ];
 const POWER = ['shutdown', 'restart', 'sleep'];
+const MEDIA_KEYS = [['prev', '⏮', 'Prev'], ['play', '⏯', 'Play/Pause'], ['next', '⏭', 'Next'], ['voldown', '🔉', 'Vol −'], ['mute', '🔇', 'Mute'], ['volup', '🔊', 'Vol +']];
+const VIDEO_KEYS = [['left', '⏪', '5 s back'], ['space', '⏯', 'Space'], ['right', '⏩', '5 s ahead'], ['f', '⛶', 'Full screen'], ['esc', '⎋', 'Esc'], ['alttab', '🗔', 'Switch app'], ['up', '⬆️', 'Up'], ['down', '⬇️', 'Down'], ['desk', '🖥️', 'Desktop']];
+
+// ---------- Home shortcuts: the user picks and orders them (saved per PC on this phone) ----------
+const DEFAULT_SHORT = TILES.map(([k]) => 'tile:' + k);
+function shortcuts() { const p = pc(); return (p && Array.isArray(p.short)) ? p.short : DEFAULT_SHORT; }
+function setShortcuts(list) { const p = pc(); if (!p) return; p.short = list; saveStore(); }
+function shortInfo(id) {
+  const [type, k] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
+  if (type === 'tile') { const t = TILES.find((x) => x[0] === k); return t && { icon: t[1], label: t[2], attrs: `data-act="do" data-v="${k}"`, warn: POWER.includes(k), group: 'PC' }; }
+  if (type === 'key') { const t = [...MEDIA_KEYS, ...VIDEO_KEYS].find((x) => x[0] === k); return t && { icon: t[1], label: t[2], attrs: `data-act="key" data-v="${k}"`, group: MEDIA_KEYS.includes(t) ? 'Media' : 'Video player' }; }
+  if (type === 'ak') { const a = (S.keys || []).find((x) => x.id === k); return a ? { icon: '⚡', label: a.title, attrs: `data-act="runKey" data-id="${esc(k)}"`, group: 'Your AutoKeys' } : null; }
+  return null;
+}
+function shortGrid() {
+  const items = shortcuts().map((id) => [id, shortInfo(id)]).filter(([, x]) => x);
+  return `<div class="h2row"><h2>Shortcuts</h2><button class="link" data-act="editShort">✎ Edit</button></div>
+    <div class="tiles">${items.map(([, x]) => `<button class="tile${x.warn ? ' warn' : ''}" ${x.attrs}><i>${x.icon}</i><span>${esc(x.label)}</span></button>`).join('')}
+    <button class="tile add" data-act="editShort"><i>＋</i><span>Add</span></button></div>`;
+}
+function shortSheet() {
+  const cur = shortcuts().filter((id) => shortInfo(id));
+  const all = [...TILES.map(([k]) => 'tile:' + k), ...MEDIA_KEYS.map(([k]) => 'key:' + k), ...VIDEO_KEYS.map(([k]) => 'key:' + k), ...(S.keys || []).map((a) => 'ak:' + a.id)];
+  const rest = all.filter((id) => !cur.includes(id));
+  const groups = {};
+  rest.forEach((id) => { const x = shortInfo(id); (groups[x.group] = groups[x.group] || []).push([id, x]); });
+  sheet(`<h3>Your shortcuts</h3>
+    <p class="muted small">They show on Home in this order. Use ↑ to move one up.</p>
+    <div class="list">${cur.length ? cur.map((id, i) => { const x = shortInfo(id); return `<div class="item key">
+      <span class="ic">${x.icon}</span><span class="tx"><b>${esc(x.label)}</b><span>${esc(x.group)}</span></span>
+      <button class="btn sm" data-act="shortUp" data-i="${i}" ${i ? '' : 'disabled'} aria-label="Move up">↑</button>
+      <button class="btn sm danger" data-act="shortDel" data-i="${i}" aria-label="Remove">✕</button></div>`; }).join('') : '<div class="empty">No shortcuts. Add some below.</div>'}</div>
+    ${Object.entries(groups).map(([g, list]) => `<h2>Add: ${esc(g)}</h2><div class="chips">${list.map(([id, x]) => `<button class="chip" data-act="shortAdd" data-v="${esc(id)}">${x.icon} ${esc(x.label)}</button>`).join('')}</div>`).join('')}
+    <div class="acts"><button class="btn" data-act="shortReset">Reset</button><button class="btn primary" data-act="closeSheet">Done</button></div>`);
+}
 function laterText() {
   if (S.when === 'at' && /^\d{2}:\d{2}$/.test(S.at)) return 'at ' + when(atTime());
   return 'in ' + (S.mins < 60 ? S.mins + ' min' : S.mins / 60 + ' h');
@@ -427,7 +498,7 @@ function homeView() {
       <div class="row"><span class="muted small">or at</span><input class="field" id="atIn" type="time" value="${esc(S.at)}" /></div>
       <p class="muted small">Tap a task below. It runs ${esc(laterText())}.</p>
     </div>` : ''}
-    <div class="tiles">${TILES.map(([k, i, t]) => `<button class="tile${POWER.includes(k) ? ' warn' : ''}" data-act="do" data-v="${k}"><i>${i}</i><span>${esc(t)}</span></button>`).join('')}</div>
+    ${shortGrid()}
     <h2>Your AutoKeys</h2>
     <div class="list">${ak}</div>
     <h2>Tasks</h2>
@@ -595,21 +666,18 @@ const VK = {
 function remoteView() {
   const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
   return `<div class="pad" id="pad"><span>Touchpad</span><small>Move a finger to move the mouse · Tap to click<br>Two-finger tap = right click · Two fingers up/down = scroll</small></div>
-    <div class="pad-btns"><button class="btn" id="btnL">Left click</button><button class="btn" id="btnR">Right click</button></div>
-    <div class="tools four">
-      <button class="btn" data-act="full"><i>⛶</i>Full screen</button>
-      <button class="btn" data-act="zoomOut"><i>🔍</i>Zoom −</button>
-      <button class="btn" data-act="zoomIn"><i>🔎</i>Zoom +</button>
-      <button class="btn" data-act="shot"><i>📸</i>Screenshot</button>
-    </div>
-    <h2>Media (YouTube, music, videos)</h2>
-    <div class="keys six">${b('prev', '⏮', 'Prev')}${b('play', '⏯', 'Play/Pause', 'primary')}${b('next', '⏭', 'Next')}${b('voldown', '🔉', 'Vol −')}${b('mute', '🔇', 'Mute')}${b('volup', '🔊', 'Vol +')}</div>
-    <h2>Video player keys</h2>
-    <div class="keys">${b('left', '⏪', '5 s back')}${b('space', '⏯', 'Space')}${b('right', '⏩', '5 s ahead')}${b('f', '⛶', 'Full screen')}${b('esc', '⎋', 'Esc')}${b('alttab', '🗔', 'Switch app')}${b('up', '⬆️', 'Up')}${b('down', '⬇️', 'Down')}${b('desk', '🖥️', 'Desktop')}</div>
     <h2>Type on the PC</h2>
     <div class="row"><input class="field" id="typeIn" placeholder="Type here, it appears on the PC" autocomplete="off" enterkeyhint="send" /><button class="btn primary" data-act="sendText">Send</button></div>
     <div class="keys" style="margin-top:8px">${b('enter', '↵', 'Enter')}${b('back', '⌫', 'Backspace')}${b('close', '✕', 'Close window', 'danger')}</div>
     <p class="muted small" style="margin-top:12px">The PC only sends the screen while this page is open. Turn the phone sideways in full screen for a bigger view.</p>`;
+}
+function mediaView() {
+  const b = ([k, i, t], cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
+  return `<h2>Media (YouTube, music, videos)</h2>
+    <div class="keys six">${MEDIA_KEYS.map((x) => b(x, x[0] === 'play' ? 'primary' : '')).join('')}</div>
+    <h2>Video player keys</h2>
+    <div class="keys">${VIDEO_KEYS.map((x) => b(x)).join('')}</div>
+    <p class="muted small" style="margin-top:12px">Tip: add the ones you use most to Home with ✎ Edit.</p>`;
 }
 let inQ = [];
 let inTimer = null;
@@ -735,6 +803,10 @@ function moreView() {
       <button class="item" data-act="addPc"><span class="ic">➕</span><span class="tx"><b>Connect another PC</b></span></button>
       <button class="item" data-act="forget"><span class="ic">🗑️</span><span class="tx"><b>Forget ${esc(pc().name)}</b><span>This phone stops using it</span></span></button>
     </div>
+    <h2>App</h2>
+    <div class="list">
+      <button class="item" data-act="${newVersion ? 'appUpdate' : 'appCheck'}"><span class="ic">🔄</span><span class="tx"><b>${newVersion ? 'Update the app now' : 'Check for updates'}</b><span>Version ${APP_VERSION}${newVersion ? ' · new: ' + esc(newVersion) : ''}</span></span></button>
+    </div>
     ${installHint()}
     <p class="muted small" style="margin-top:18px">Files you send from the phone go to the open folder, or to Downloads\\From phone. Screenshots and recordings are kept in Pictures\\AutoKeys Phone on the PC.</p>`;
 }
@@ -817,6 +889,13 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'key': sendKeys(v); break;
+    case 'appCheck': checkAppUpdate(true); break;
+    case 'appUpdate': updateApp(); break;
+    case 'editShort': if (S.keys == null) await loadKeys(); shortSheet(); break;
+    case 'shortAdd': setShortcuts([...shortcuts().filter((id) => shortInfo(id)), v]); shortSheet(); render(); break;
+    case 'shortDel': { const l = shortcuts().filter((id) => shortInfo(id)); l.splice(Number(el.dataset.i), 1); setShortcuts(l); shortSheet(); render(); break; }
+    case 'shortUp': { const l = shortcuts().filter((id) => shortInfo(id)); const i = Number(el.dataset.i); if (i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]]; setShortcuts(l); shortSheet(); render(); break; }
+    case 'shortReset': setShortcuts(DEFAULT_SHORT.slice()); shortSheet(); render(); break;
     case 'stepAdd': stepAdd(v); break;
     case 'stepDel': S.steps.splice(Number(el.dataset.i), 1); stepsSheet(); break;
     case 'stepUp': { const i = Number(el.dataset.i); if (i > 0) { [S.steps[i - 1], S.steps[i]] = [S.steps[i], S.steps[i - 1]]; } stepsSheet(); break; }
@@ -876,5 +955,7 @@ function start() {
   const m = location.hash.match(/p=([A-Za-z0-9_.-]+)/);
   if (m) { addPair(m[1]); history.replaceState(null, '', location.pathname + location.search); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  checkAppUpdate();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
   start();
 }());
