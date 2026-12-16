@@ -210,3 +210,7 @@ body.noscroll .main { overflow: hidden; }
 .live-bar button:active, .live-bar button.on { background: var(--accent); }
 .live-bar .sep { width: 1px; height: 18px; background: rgba(255,255,255,.2); margin: 0 2px; }
 .live.full .live-bar { display: none; }
+
+/* New app version banner */
+.upd-bar { display: block; width: 100%; padding: 10px 14px; background: linear-gradient(90deg, #2f8cff, #7a5cff); color: #fff; font-size: 14px; text-align: center; }
+.upd-bar b { text-decoration: underline; }

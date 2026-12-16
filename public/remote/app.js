@@ -8,6 +8,31 @@ const SERVER = 'https://pixenor-automate-ai.thepixenor.workers.dev';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ---------- app version and updates ----------
+// Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
+const APP_VERSION = '2026.12.16';
+let newVersion = '';
+async function checkAppUpdate(manual) {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const j = await r.json();
+    newVersion = j.version && j.version !== APP_VERSION ? j.version : '';
+  } catch { if (manual) toast('Could not check for updates. Check the internet.', true); return; }
+  if (manual && !newVersion) toast('You have the latest version');
+  const bar = document.getElementById('updBar');
+  if (bar) bar.classList.toggle('hidden', !newVersion);
+  if (manual && newVersion) updateApp();
+}
+async function updateApp() {
+  toast('Updating…');
+  try {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg) await reg.update().catch(() => {});
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+  } catch { /* reload anyway */ }
+  location.reload();
+}
+
 // ---------- saved PCs ----------
 const LS = 'akRemote';
 function loadStore() { try { return JSON.parse(localStorage.getItem(LS)) || { pcs: [], cur: 0 }; } catch { return { pcs: [], cur: 0 }; } }
@@ -171,6 +196,7 @@ function render() {
       <button class="icon-btn" data-act="refresh" aria-label="Refresh">⟳</button>
       <button class="icon-btn" data-act="tab" data-v="more" aria-label="PC settings">⚙️</button>
     </div>
+    <button id="updBar" class="upd-bar${newVersion ? '' : ' hidden'}" data-act="appUpdate">✨ A new version of the app is ready · <b>Update</b></button>
     <div class="main" id="main">${S.conn === 'online' || S.tab === 'more' ? tabView() : stateView()}</div>
     <nav class="nav">
       ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['media', '🎵', 'Media'], ['live', '🖥️', 'Live PC'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
@@ -777,6 +803,10 @@ function moreView() {
       <button class="item" data-act="addPc"><span class="ic">➕</span><span class="tx"><b>Connect another PC</b></span></button>
       <button class="item" data-act="forget"><span class="ic">🗑️</span><span class="tx"><b>Forget ${esc(pc().name)}</b><span>This phone stops using it</span></span></button>
     </div>
+    <h2>App</h2>
+    <div class="list">
+      <button class="item" data-act="${newVersion ? 'appUpdate' : 'appCheck'}"><span class="ic">🔄</span><span class="tx"><b>${newVersion ? 'Update the app now' : 'Check for updates'}</b><span>Version ${APP_VERSION}${newVersion ? ' · new: ' + esc(newVersion) : ''}</span></span></button>
+    </div>
     ${installHint()}
     <p class="muted small" style="margin-top:18px">Files you send from the phone go to the open folder, or to Downloads\\From phone. Screenshots and recordings are kept in Pictures\\AutoKeys Phone on the PC.</p>`;
 }
@@ -859,6 +889,8 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'key': sendKeys(v); break;
+    case 'appCheck': checkAppUpdate(true); break;
+    case 'appUpdate': updateApp(); break;
     case 'editShort': if (S.keys == null) await loadKeys(); shortSheet(); break;
     case 'shortAdd': setShortcuts([...shortcuts().filter((id) => shortInfo(id)), v]); shortSheet(); render(); break;
     case 'shortDel': { const l = shortcuts().filter((id) => shortInfo(id)); l.splice(Number(el.dataset.i), 1); setShortcuts(l); shortSheet(); render(); break; }
@@ -923,5 +955,7 @@ function start() {
   const m = location.hash.match(/p=([A-Za-z0-9_.-]+)/);
   if (m) { addPair(m[1]); history.replaceState(null, '', location.pathname + location.search); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  checkAppUpdate();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
   start();
 }());
