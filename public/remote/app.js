@@ -10,10 +10,10 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.19b';
+const APP_VERSION = '2026.12.19c';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
-  '2026.12.19b': [
+  '2026.12.19c': [
     'Pages scroll again, tabs stay at the bottom',
     'Live PC fits the screen: live view, keys and a bigger touchpad, no scrolling',
     'Double tap the live screen for a full, sideways view',
@@ -205,6 +205,7 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 
 // ---------- rendering ----------
 function render() {
+  document.body.classList.remove('noscroll'); // full view ends when the screen is drawn again
   const app = $('#app');
   if (!pc()) { app.innerHTML = pairView(); return; }
   const dot = S.conn === 'online' ? 'on' : S.conn === 'offline' ? 'off' : '';
