@@ -25,7 +25,7 @@ button { cursor: pointer; border: 0; background: none; }
 .small { font-size: 13px; }
 
 /* layout */
-.shell { display: flex; flex-direction: column; height: 100%; }
+.shell { display: flex; flex-direction: column; position: fixed; inset: 0; }
 .top { padding: calc(10px + var(--safe-top)) 14px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .top .pc { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; padding: 4px 0; }
 .top .pc img { width: 30px; height: 30px; border-radius: 8px; }
@@ -36,7 +36,7 @@ button { cursor: pointer; border: 0; background: none; }
 .dot.off { background: var(--bad); }
 .icon-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--card); font-size: 18px; }
 .main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px 20px; }
-.nav { display: flex; border-top: 1px solid var(--line); background: var(--bg); padding-bottom: var(--safe-bottom); }
+.nav { display: flex; border-top: 1px solid var(--line); background: var(--bg); padding-bottom: max(2px, calc(var(--safe-bottom) - 20px)); }
 .nav button { flex: 1; padding: 9px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: 12px; }
 .nav button i { font-style: normal; font-size: 21px; line-height: 1.1; filter: grayscale(1); opacity: .75; }
 .nav button.on { color: var(--accent); }
@@ -239,5 +239,28 @@ input, textarea, select, .field { font-size: 16px; }
 .media-pull { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; padding: 7px; border-radius: 12px; background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; }
 .media-pull span { font-size: 15px; }
 .media-pull + .pad { margin-top: 6px; }
+.keys.four { grid-template-columns: repeat(4, 1fr); }
 .keys.two { grid-template-columns: 1fr 1fr; }
 .sheet-grab { width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: -4px auto 6px; }
+
+/* Live PC fits the screen: live view, keys button, touchpad fills the rest */
+.main.live-main { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 10px; }
+.live-main .live { flex: none; }
+.live-main .live:not(.full) { position: relative; top: 0; }
+.live-main .live:not(.full) .live-in { max-height: 38vh; min-height: 140px; }
+.live-main .pad { flex: 1; height: auto; min-height: 120px; }
+.live-main .pad-lr { flex: none; }
+/* Full view turned sideways when the phone is held upright */
+@media (orientation: portrait) {
+  .live.full { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: top left; transform: translateX(100vw) rotate(90deg); }
+  .live.full .live-ctl { right: 10px; bottom: 10px; }
+}
+.skip { width: 1.25em; height: 1.25em; vertical-align: middle; }
+.keys .btn i .skip, .tile i .skip { width: 26px; height: 26px; }
+.chip .skip { width: 16px; height: 16px; vertical-align: -3px; }
+/* Drag to reorder */
+.drag { flex: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 18px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.item.dragging { background: var(--card2); border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.news { padding-left: 20px; margin: 6px 0 4px; }
+.news li { margin: 6px 0; }
+.esc { font-size: 13px; font-weight: 800; letter-spacing: .5px; border: 2px solid currentColor; border-radius: 6px; padding: 1px 4px; font-style: normal; }

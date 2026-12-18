@@ -10,7 +10,25 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.18c';
+const APP_VERSION = '2026.12.19';
+// What's new: shown once after the app updates to this version.
+const CHANGES = {
+  '2026.12.19': [
+    'Live PC fits the screen: live view, keys and a bigger touchpad, no scrolling',
+    'Double tap the live screen for a full, sideways view',
+    'Zoom, screenshot and full view moved into Type & media keys',
+    'Right click fixed, and the touchpad follows your finger faster',
+    'Drag ☰ to reorder your Home shortcuts',
+    'No more empty space under the tabs in the Home Screen app',
+  ],
+};
+function whatsNew() {
+  const k = 'akSeenVer'; const seen = localStorage.getItem(k);
+  localStorage.setItem(k, APP_VERSION);
+  if (!seen || seen === APP_VERSION || !CHANGES[APP_VERSION] || !pc()) return;
+  sheet(`<h3>✨ What's new</h3><ul class="news">${CHANGES[APP_VERSION].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    <div class="acts"><button class="btn primary" data-act="closeSheet">OK</button></div>`);
+}
 let newVersion = '';
 async function checkAppUpdate(manual) {
   try {
@@ -197,7 +215,7 @@ function render() {
       <button class="icon-btn" data-act="tab" data-v="more" aria-label="PC settings">⚙️</button>
     </div>
     <button id="updBar" class="upd-bar${newVersion ? '' : ' hidden'}" data-act="appUpdate">✨ A new version of the app is ready · <b>Update</b></button>
-    <div class="main" id="main">${S.conn === 'online' || S.tab === 'more' ? tabView() : stateView()}</div>
+    <div class="main${S.tab === 'live' && S.conn === 'online' ? ' live-main' : ''}" id="main">${S.conn === 'online' || S.tab === 'more' ? tabView() : stateView()}</div>
     <nav class="nav">
       ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['live', '🖥️', 'Live PC'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
         `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><i>${i}</i>${t}</button>`).join('')}
@@ -354,12 +372,6 @@ function liveView() {
   return `<div class="live" id="live">
       <div class="live-in" id="liveIn"><img id="liveImg" alt="" /></div>
       <div class="tag" id="liveTag">Connecting…</div>
-      <div class="live-bar">
-        <button data-act="zoomOut" aria-label="Zoom out">−</button>
-        <button data-act="zoomIn" aria-label="Zoom in">＋</button>
-        <button data-act="shot" aria-label="Screenshot">📸</button>
-        <button data-act="full" aria-label="Full screen">⛶</button>
-      </div>
       <div class="live-ctl">
         <button class="icon-btn" data-act="zoomOut" aria-label="Zoom out">−</button>
         <span class="zl" id="zoomLbl">${Math.round(S.zoom * 100)}%</span>
@@ -418,6 +430,19 @@ function applyZoom() {
   img.style.width = S.zoom > 1 ? S.zoom * 100 + '%' : '';
   const l = $('#zoomLbl'); if (l) l.textContent = Math.round(S.zoom * 100) + '%';
 }
+// Full view: sideways. Android turns the screen for real; on iPhone the picture is turned instead.
+function toggleFull(on) {
+  const live = $('#live'); if (!live) return;
+  on = on == null ? !live.classList.contains('full') : on;
+  live.classList.toggle('full', on);
+  document.body.classList.toggle('noscroll', on);
+  try {
+    if (on && document.documentElement.requestFullscreen && screen.orientation && screen.orientation.lock) {
+      document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => {});
+    } else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  } catch { /* not supported */ }
+  applyZoom();
+}
 function stopLive() {
   liveRun++;
   S.liveOn = false;
@@ -433,7 +458,8 @@ const TILES = [
 ];
 const POWER = ['shutdown', 'restart', 'sleep'];
 const MEDIA_KEYS = [['voldown', '🔉', 'Vol −'], ['mute', '🔇', 'Mute'], ['volup', '🔊', 'Vol +']];
-const VIDEO_KEYS = [['left', '⏪', '5 s back'], ['space', '⏯', 'Space'], ['right', '⏩', '5 s ahead'], ['f', '⛶', 'Full screen'], ['esc', '⎋', 'Esc'], ['alttab', '🗔', 'Switch app'], ['up', '⬆️', 'Up'], ['down', '⬇️', 'Down'], ['desk', '🖥️', 'Desktop']];
+const skipIcon = (back) => `<svg class="skip" viewBox="0 0 24 24" aria-hidden="true"${back ? '' : ' style="transform:scaleX(-1)"'}><path d="M12 4a8 8 0 1 1-7.4 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.2 3.6l1.4 5.6 5.4-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="16" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor"${back ? '' : ' transform="scale(-1,1) translate(-24,0)"'}>5</text></svg>`;
+const VIDEO_KEYS = [['left', skipIcon(true), '5 s back'], ['space', '⏯', 'Space'], ['right', skipIcon(false), '5 s ahead'], ['f', '⛶', 'Full screen'], ['esc', '<b class="esc">ESC</b>', 'Esc'], ['alttab', '🗔', 'Switch app'], ['up', '⬆️', 'Up'], ['down', '⬇️', 'Down'], ['desk', '🖥️', 'Desktop']];
 
 // ---------- Home shortcuts: the user picks and orders them (saved per PC on this phone) ----------
 const DEFAULT_SHORT = TILES.map(([k]) => 'tile:' + k);
@@ -459,13 +485,36 @@ function shortSheet() {
   const groups = {};
   rest.forEach((id) => { const x = shortInfo(id); (groups[x.group] = groups[x.group] || []).push([id, x]); });
   sheet(`<h3>Your shortcuts</h3>
-    <p class="muted small">They show on Home in this order. Use ↑ to move one up.</p>
-    <div class="list">${cur.length ? cur.map((id, i) => { const x = shortInfo(id); return `<div class="item key">
+    <p class="muted small">They show on Home in this order. Hold ☰ and drag up or down to move one.</p>
+    <div class="list" id="shortList">${cur.length ? cur.map((id, i) => { const x = shortInfo(id); return `<div class="item key" data-id="${esc(id)}">
+      <span class="drag" aria-label="Drag to move">☰</span>
       <span class="ic">${x.icon}</span><span class="tx"><b>${esc(x.label)}</b><span>${esc(x.group)}</span></span>
-      <button class="btn sm" data-act="shortUp" data-i="${i}" ${i ? '' : 'disabled'} aria-label="Move up">↑</button>
       <button class="btn sm danger" data-act="shortDel" data-i="${i}" aria-label="Remove">✕</button></div>`; }).join('') : '<div class="empty">No shortcuts. Add some below.</div>'}</div>
     ${Object.entries(groups).map(([g, list]) => `<h2>Add: ${esc(g)}</h2><div class="chips">${list.map(([id, x]) => `<button class="chip" data-act="shortAdd" data-v="${esc(id)}">${x.icon} ${esc(x.label)}</button>`).join('')}</div>`).join('')}
     <div class="acts"><button class="btn" data-act="shortReset">Reset</button><button class="btn primary" data-act="closeSheet">Done</button></div>`);
+  bindDrag($('#shortList'), (ids) => { setShortcuts(ids); render(); });
+}
+// Drag rows by their ☰ handle; done() gets the new order of data-id.
+function bindDrag(list, done) {
+  if (!list) return;
+  list.querySelectorAll('.drag').forEach((h) => h.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const row = h.closest('[data-id]');
+    row.classList.add('dragging');
+    const move = (ev) => {
+      const rows = [...list.querySelectorAll('[data-id]')].filter((r) => r !== row);
+      const after = rows.find((r) => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+      if (after) { if (row.nextSibling !== after) list.insertBefore(row, after); } else if (list.lastElementChild !== row) list.appendChild(row);
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+      row.classList.remove('dragging');
+      done([...list.querySelectorAll('[data-id]')].map((r) => r.dataset.id));
+      list.querySelectorAll('[data-act="shortDel"]').forEach((b, i) => { b.dataset.i = i; });
+    };
+    // On the document: moving the row in the list would drop a capture on the handle.
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  }));
 }
 function laterText() {
   if (S.when === 'at' && /^\d{2}:\d{2}$/.test(S.at)) return 'at ' + when(atTime());
@@ -671,10 +720,8 @@ const VK = {
 function remoteView() {
   const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
   return `<button class="media-pull" data-act="mediaSheet">⌨️ Type &amp; media keys <span>⌃</span></button>
-    <div class="pad" id="pad"><span>Touchpad</span><small>Move a finger to move the mouse · Tap to click<br>Two-finger tap = right click · Two fingers up/down = scroll</small></div>
-    <div class="pad-lr"><button id="btnL" aria-label="Left click (hold to drag)">Left</button><button id="btnR" aria-label="Right click">Right</button></div>
-
-    <p class="muted small" style="margin-top:12px">The PC only sends the screen while this page is open. Turn the phone sideways in full screen for a bigger view.</p>`;
+    <div class="pad" id="pad"><span>Touchpad</span><small>Tap = click · Two-finger tap = right click<br>Two fingers up/down = scroll · Double tap the screen = full view</small></div>
+    <div class="pad-lr"><button id="btnL" aria-label="Left click (hold to drag)">Left</button><button id="btnR" aria-label="Right click">Right</button></div>`;
 }
 function typeBox() {
   const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
@@ -694,7 +741,13 @@ function mediaView() {
 }
 function mediaSheet() {
   typed = '';
-  sheet(`<div class="sheet-grab" data-act="closeSheet"></div>${typeBox()}${mediaKeys()}<div class="acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
+  sheet(`<div class="sheet-grab" data-act="closeSheet"></div><h2 style="margin-top:0">Live screen</h2>
+    <div class="keys four">
+      <button class="btn key" data-act="zoomOut"><i>−</i>Zoom out</button>
+      <button class="btn key" data-act="zoomIn"><i>＋</i>Zoom in</button>
+      <button class="btn key" data-act="shot"><i>📸</i>Screenshot</button>
+      <button class="btn key" data-act="full"><i>⛶</i>Full view</button>
+    </div>${typeBox()}${mediaKeys()}<div class="acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
   const card = $('#sheetCard'); let y0 = null;
   card.ontouchstart = (e) => { y0 = card.scrollTop <= 0 ? e.touches[0].clientY : null; };
   card.ontouchend = (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 80) closeSheet(); y0 = null; };
@@ -715,11 +768,13 @@ let inQ = [];
 let inTimer = null;
 function input(events) {
   inQ.push(...events);
-  if (!inTimer) inTimer = setTimeout(flushInput, 40);
+  if (!inTimer && !inBusy) inTimer = setTimeout(flushInput, 8);
 }
+let inBusy = false;
 async function flushInput() {
   inTimer = null;
-  if (!inQ.length) return;
+  if (!inQ.length || inBusy) return;
+  inBusy = true;
   // Mouse moves in one batch are added up, so a slow link does not fall behind.
   const out = [];
   for (const e of inQ.splice(0)) {
@@ -727,6 +782,8 @@ async function flushInput() {
     if (e.t === 'm' && last && last.t === 'm') { last.x += e.x; last.y += e.y; } else if (e.t === 'w' && last && last.t === 'w') last.n += e.n; else out.push({ ...e });
   }
   try { await api('input', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ events: out }) }); } catch (e) { toast(e.message, true); }
+  inBusy = false;
+  if (inQ.length) flushInput();
 }
 function sendKeys(name) {
   const ks = VK[name];
@@ -747,7 +804,9 @@ function bindPad() {
   if (!pad) return;
   const pts = new Map();
   let start = 0; let moved = 0; let maxPts = 0; let scrollAcc = 0;
-  const speed = (d) => d * (Math.abs(d) > 6 ? 2.6 : 1.6);
+  // Faster finger = further pointer; leftovers below one pixel are kept, so slow moves still count.
+  let fx = 0; let fy = 0;
+  const speed = (d) => d * (1.7 + Math.min(Math.abs(d), 24) * 0.11);
   pad.addEventListener('pointerdown', (e) => {
     pad.setPointerCapture(e.pointerId);
     if (!pts.size) { start = Date.now(); moved = 0; maxPts = 0; scrollAcc = 0; }
@@ -761,7 +820,11 @@ function bindPad() {
     const dx = e.clientX - p.x; const dy = e.clientY - p.y;
     p.x = e.clientX; p.y = e.clientY;
     moved += Math.abs(dx) + Math.abs(dy);
-    if (pts.size === 1) input([{ t: 'm', x: Math.round(speed(dx)), y: Math.round(speed(dy)) }]);
+    if (pts.size === 1) {
+      fx += speed(dx); fy += speed(dy);
+      const mx = Math.trunc(fx); const my = Math.trunc(fy);
+      if (mx || my) { fx -= mx; fy -= my; input([{ t: 'm', x: mx, y: my }]); }
+    }
     else if ([...pts.keys()][0] === e.pointerId) {
       scrollAcc += dy;
       const n = Math.trunc(scrollAcc / 18);
@@ -785,10 +848,26 @@ function bindPad() {
   const lUp = () => { clearTimeout(L._t); if (held) { input([{ t: 'u', b: 'l' }]); L.classList.remove('on'); held = false; } else if (Date.now() - downAt < 350) input([{ t: 'c', b: 'l' }]); downAt = 0; };
   L.addEventListener('pointerup', lUp);
   L.addEventListener('pointercancel', lUp);
-  R.addEventListener('pointerdown', (e) => { e.preventDefault(); R.classList.add('on'); });
-  const rUp = (e) => { if (!R.classList.contains('on')) return; R.classList.remove('on'); if (e.type === 'pointerup') { input([{ t: 'c', b: 'r' }]); if (navigator.vibrate) navigator.vibrate(10); } };
-  R.addEventListener('pointerup', rUp);
-  R.addEventListener('pointercancel', rUp);
+  // Right click goes out as soon as the button is pressed (touch or pointer, whichever comes first).
+  let rAt = 0;
+  const right = (e) => {
+    if (e.cancelable) e.preventDefault();
+    if (Date.now() - rAt < 400) return;
+    rAt = Date.now();
+    input([{ t: 'c', b: 'r' }]);
+    R.classList.add('on'); setTimeout(() => R.classList.remove('on'), 150);
+    if (navigator.vibrate) navigator.vibrate(10);
+  };
+  R.addEventListener('touchstart', right, { passive: false });
+  R.addEventListener('pointerdown', right);
+  R.addEventListener('click', right);
+  // Double tap the live screen: full view (and back).
+  const box = $('#liveIn'); let tapAt = 0; let tx = 0; let ty = 0;
+  box.addEventListener('pointerup', (e) => {
+    const near = Math.abs(e.clientX - tx) < 30 && Math.abs(e.clientY - ty) < 30;
+    if (Date.now() - tapAt < 320 && near) { tapAt = 0; toggleFull(); return; }
+    tapAt = Date.now(); tx = e.clientX; ty = e.clientY;
+  });
 }
 
 // ---------- Assistant ----------
@@ -847,7 +926,7 @@ function moreView() {
 }
 
 // ---------- sheet / confirm ----------
-function sheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); }
+function sheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); $('#sheetCard').scrollTop = 0; }
 function closeSheet() { $('#sheet').classList.add('hidden'); $('#sheetCard').innerHTML = ''; }
 function ask(title, text, yes) {
   return new Promise((resolve) => {
@@ -882,7 +961,7 @@ document.addEventListener('click', async (e) => {
     case 'share': closeSheet(); share(el.dataset.p, el.dataset.n); break;
     case 'closeSheet': closeSheet(); break;
     case 'upload': $('#upFile').click(); break;
-    case 'full': $('#live').classList.toggle('full'); document.body.classList.toggle('noscroll', $('#live').classList.contains('full')); applyZoom(); break;
+    case 'full': closeSheet(); toggleFull(); break;
     case 'zoomIn': setZoom(1); break;
     case 'zoomOut': setZoom(-1); break;
     case 'shot': {
@@ -994,6 +1073,7 @@ function start() {
   checkAppUpdate();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
   start();
+  whatsNew();
 }());
 
 document.addEventListener('input', (e) => { if (e.target.id === 'typeIn') typeLive(e.target); });
