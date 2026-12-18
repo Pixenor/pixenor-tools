@@ -271,3 +271,4 @@ input, textarea, select, .field { font-size: 16px; }
 .esc { font-size: 13px; font-weight: 800; letter-spacing: .5px; border: 2px solid currentColor; border-radius: 6px; padding: 1px 4px; font-style: normal; }
 /* Full view: the screen is a touchpad */
 .live.full .live-in { touch-action: none; user-select: none; -webkit-user-select: none; }
+.live.full .live-in img { pointer-events: none; -webkit-touch-callout: none; }

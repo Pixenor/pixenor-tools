@@ -17,7 +17,7 @@ const CHANGES = {
     'Pages scroll again, tabs stay at the bottom',
     'Live PC fits the screen: live view, keys and a bigger touchpad, no scrolling',
     'Double tap the live screen for a full, sideways view',
-    'In full view the screen is a touchpad: tap = left click, double tap = right click',
+    'In full view the screen is a touchpad: tap = left click, double tap = right click, two-finger tap = double click',
     'Zoom, screenshot and full view moved into Type & media keys',
     'Right click fixed, and the touchpad follows your finger faster',
     'Drag ☰ to reorder your Home shortcuts',
@@ -866,7 +866,7 @@ function bindPad() {
   R.addEventListener('click', right);
   // Live screen. Normal view: double tap opens full view.
   // Full view: the screen is a touchpad. Drag = move, tap = left click, double tap = right click,
-  // two fingers up/down = scroll.
+  // two-finger tap = double click, two fingers up/down = scroll (or move the zoomed picture).
   const box = $('#liveIn'); const live = $('#live');
   let tapAt = 0; let tx = 0; let ty = 0; let tapTimer = null;
   const fp = new Map(); let fStart = 0; let fMoved = 0; let fMax = 0; let fScroll = 0; let gx = 0; let gy = 0;
@@ -892,6 +892,7 @@ function bindPad() {
       const mx = Math.trunc(gx); const my = Math.trunc(gy);
       if (mx || my) { gx -= mx; gy -= my; input([{ t: 'm', x: mx, y: my }]); }
     } else if ([...fp.keys()][0] === e.pointerId) {
+      if (S.zoom > 1) { box.scrollLeft -= dx; box.scrollTop -= dy; return; } // zoomed: two fingers move the picture
       fScroll += dy;
       const n = Math.trunc(fScroll / 18);
       if (n) { fScroll -= n * 18; input([{ t: 'w', n }]); }
@@ -899,7 +900,8 @@ function bindPad() {
   });
   const fEnd = (e) => {
     if (!fp.delete(e.pointerId) || fp.size) return;
-    if (Date.now() - fStart > 300 || fMoved > 12 || fMax > 1) return;
+    if (Date.now() - fStart > 300 || fMoved > 12) return;
+    if (fMax > 1) { input([{ t: 'c', b: 'l', n: 2 }]); if (navigator.vibrate) navigator.vibrate(10); return; } // two-finger tap = double click
     // A tap: wait a moment to see if a second tap follows (then it is a right click).
     if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; input([{ t: 'c', b: 'r' }]); if (navigator.vibrate) navigator.vibrate(15); return; }
     tapTimer = setTimeout(() => { tapTimer = null; input([{ t: 'c', b: 'l' }]); if (navigator.vibrate) navigator.vibrate(10); }, 260);
