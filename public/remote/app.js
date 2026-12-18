@@ -10,7 +10,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.18b';
+const APP_VERSION = '2026.12.18c';
 let newVersion = '';
 async function checkAppUpdate(manual) {
   try {
@@ -199,7 +199,7 @@ function render() {
     <button id="updBar" class="upd-bar${newVersion ? '' : ' hidden'}" data-act="appUpdate">✨ A new version of the app is ready · <b>Update</b></button>
     <div class="main" id="main">${S.conn === 'online' || S.tab === 'more' ? tabView() : stateView()}</div>
     <nav class="nav">
-      ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['media', '🎵', 'Media'], ['live', '🖥️', 'Live PC'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
+      ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['live', '🖥️', 'Live PC'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
         `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><i>${i}</i>${t}</button>`).join('')}
     </nav>
   </div>`;
@@ -670,13 +670,17 @@ const VK = {
 };
 function remoteView() {
   const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
-  return `<button class="media-pull" data-act="mediaSheet">🎵 Media keys <span>⌃</span></button>
+  return `<button class="media-pull" data-act="mediaSheet">⌨️ Type &amp; media keys <span>⌃</span></button>
     <div class="pad" id="pad"><span>Touchpad</span><small>Move a finger to move the mouse · Tap to click<br>Two-finger tap = right click · Two fingers up/down = scroll</small></div>
     <div class="pad-lr"><button id="btnL" aria-label="Left click (hold to drag)">Left</button><button id="btnR" aria-label="Right click">Right</button></div>
-    <h2>Type on the PC</h2>
-    <div class="row"><input class="field" id="typeIn" placeholder="Type here…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" /><button class="btn primary" data-act="key" data-v="enter">↵ Enter</button></div>
-    <div class="keys two" style="margin-top:8px">${b('close', '✕', 'Close window', 'danger')}${b('back', '⌫', 'Backspace')}</div>
+
     <p class="muted small" style="margin-top:12px">The PC only sends the screen while this page is open. Turn the phone sideways in full screen for a bigger view.</p>`;
+}
+function typeBox() {
+  const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
+  return `<h2>Type on the PC</h2>
+    <div class="row"><input class="field" id="typeIn" placeholder="Type here…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" /><button class="btn primary" data-act="key" data-v="enter">↵ Enter</button></div>
+    <div class="keys two" style="margin-top:8px">${b('close', '✕', 'Close window', 'danger')}${b('back', '⌫', 'Backspace')}</div>`;
 }
 function mediaKeys() {
   const b = ([k, i, t]) => `<button class="btn key" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
@@ -686,10 +690,11 @@ function mediaKeys() {
     <div class="keys">${MEDIA_KEYS.map(b).join('')}</div>`;
 }
 function mediaView() {
-  return mediaKeys() + '<p class="muted small" style="margin-top:12px">Tip: add the ones you use most to Home with ✎ Edit.</p>';
+  return mediaKeys() + '<p class="muted small" style="margin-top:12px"></p>';
 }
 function mediaSheet() {
-  sheet(`<div class="sheet-grab" data-act="closeSheet"></div>${mediaKeys()}<div class="acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
+  typed = '';
+  sheet(`<div class="sheet-grab" data-act="closeSheet"></div>${typeBox()}${mediaKeys()}<div class="acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
   const card = $('#sheetCard'); let y0 = null;
   card.ontouchstart = (e) => { y0 = card.scrollTop <= 0 ? e.touches[0].clientY : null; };
   card.ontouchend = (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 80) closeSheet(); y0 = null; };
