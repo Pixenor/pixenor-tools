@@ -10,7 +10,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.16';
+const APP_VERSION = '2026.12.18';
 let newVersion = '';
 async function checkAppUpdate(manual) {
   try {
@@ -355,9 +355,6 @@ function liveView() {
       <div class="live-in" id="liveIn"><img id="liveImg" alt="" /></div>
       <div class="tag" id="liveTag">Connecting…</div>
       <div class="live-bar">
-        <button id="btnL" aria-label="Left click (hold to drag)">L</button>
-        <button id="btnR" aria-label="Right click">R</button>
-        <span class="sep"></span>
         <button data-act="zoomOut" aria-label="Zoom out">−</button>
         <button data-act="zoomIn" aria-label="Zoom in">＋</button>
         <button data-act="shot" aria-label="Screenshot">📸</button>
@@ -525,8 +522,16 @@ function taskList() {
     <div class="acts">${t.status === 'waiting' ? `<button class="btn danger" data-act="cancel" data-id="${t.id}">Cancel</button>` : t.status !== 'running' ? `<button class="btn" data-act="cancel" data-id="${t.id}">Remove</button>` : ''}</div>
   </div>`).join('');
 }
+// Finished tasks are removed from the PC 24 hours after they ran.
+const TASK_KEEP = 24 * 60 * 60 * 1000;
+const taskOld = (t) => !['waiting', 'running'].includes(t.status) && Date.now() - (t.ranAt || t.at || 0) > TASK_KEEP;
 async function loadTasks() {
   try { S.tasks = (await api('tasks')).items; } catch { return; }
+  const old = S.tasks.filter(taskOld);
+  if (old.length) {
+    S.tasks = S.tasks.filter((t) => !taskOld(t));
+    old.forEach((t) => api('tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cancel: t.id }) }).catch(() => {}));
+  }
   const box = $('#taskList');
   if (box && S.tab === 'home') box.innerHTML = taskList();
 }
@@ -666,6 +671,7 @@ const VK = {
 function remoteView() {
   const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
   return `<div class="pad" id="pad"><span>Touchpad</span><small>Move a finger to move the mouse · Tap to click<br>Two-finger tap = right click · Two fingers up/down = scroll</small></div>
+    <div class="pad-lr"><button id="btnL" aria-label="Left click (hold to drag)">Left</button><button id="btnR" aria-label="Right click">Right</button></div>
     <h2>Type on the PC</h2>
     <div class="row"><input class="field" id="typeIn" placeholder="Type here, it appears on the PC" autocomplete="off" enterkeyhint="send" /><button class="btn primary" data-act="sendText">Send</button></div>
     <div class="keys" style="margin-top:8px">${b('enter', '↵', 'Enter')}${b('back', '⌫', 'Backspace')}${b('close', '✕', 'Close window', 'danger')}</div>
@@ -796,12 +802,12 @@ async function aiSend() {
 function moreView() {
   const others = store.pcs.map((p, i) => i === store.cur ? '' : `<button class="item" data-act="switch" data-i="${i}"><span class="ic">💻</span><span class="tx"><b>${esc(p.name)}</b><span>Switch to this PC</span></span></button>`).join('');
   const i = S.info;
-  return `<div class="card"><b>💻 ${esc(pc().name)}</b><div class="muted small">${i ? `Windows user ${esc(i.user)} · AutoKeys ${esc(i.version)}` : esc(S.error || 'Not connected')}</div></div>
+  return `<div class="card pc-card"><div class="grow"><b>💻 ${esc(pc().name)}</b><div class="muted small">${i ? `Windows user ${esc(i.user)} · AutoKeys ${esc(i.version)}` : esc(S.error || 'Not connected')}</div></div>
+      <button class="forget-btn" data-act="forget" aria-label="Forget this PC" title="Forget this PC">🗑️</button></div>
     ${others ? `<h2>Other PCs</h2><div class="list">${others}</div>` : ''}
     <h2>This phone</h2>
     <div class="list">
       <button class="item" data-act="addPc"><span class="ic">➕</span><span class="tx"><b>Connect another PC</b></span></button>
-      <button class="item" data-act="forget"><span class="ic">🗑️</span><span class="tx"><b>Forget ${esc(pc().name)}</b><span>This phone stops using it</span></span></button>
     </div>
     <h2>App</h2>
     <div class="list">

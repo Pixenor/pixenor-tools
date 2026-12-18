@@ -214,3 +214,22 @@ body.noscroll .main { overflow: hidden; }
 /* New app version banner */
 .upd-bar { display: block; width: 100%; padding: 10px 14px; background: linear-gradient(90deg, #2f8cff, #7a5cff); color: #fff; font-size: 14px; text-align: center; }
 .upd-bar b { text-decoration: underline; }
+
+/* Left / right click under the touchpad, like a laptop */
+.pad { border-radius: 18px 18px 0 0; }
+.pad-lr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 2px; }
+.pad-lr button { height: 46px; background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pad-lr button:first-child { border-radius: 0 0 0 18px; }
+.pad-lr button:last-child { border-radius: 0 0 18px 0; }
+.pad-lr button:active, .pad-lr button.on { background: var(--accent); color: #fff; }
+
+/* No zoom on double tap (taps and inputs) */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+button, a, .tile, .item, .chip { touch-action: manipulation; }
+input, textarea, select, .field { font-size: 16px; }
+
+/* Forget button next to the PC */
+.pc-card { display: flex; align-items: center; gap: 10px; }
+.pc-card .grow { flex: 1; min-width: 0; }
+.forget-btn { width: 40px; height: 40px; border-radius: 12px; background: var(--card2); font-size: 18px; flex: none; }
+.forget-btn:active { background: rgba(255,93,93,.25); }
