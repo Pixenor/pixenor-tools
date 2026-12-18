@@ -233,3 +233,11 @@ input, textarea, select, .field { font-size: 16px; }
 .pc-card .grow { flex: 1; min-width: 0; }
 .forget-btn { width: 40px; height: 40px; border-radius: 12px; background: var(--card2); font-size: 18px; flex: none; }
 .forget-btn:active { background: rgba(255,93,93,.25); }
+
+/* Live screen stays on top while you use the touchpad */
+.live:not(.full) { position: sticky; top: -12px; z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.media-pull { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; padding: 7px; border-radius: 12px; background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; }
+.media-pull span { font-size: 15px; }
+.media-pull + .pad { margin-top: 6px; }
+.keys.two { grid-template-columns: 1fr 1fr; }
+.sheet-grab { width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: -4px auto 6px; }

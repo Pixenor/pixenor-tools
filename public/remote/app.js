@@ -10,7 +10,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.18';
+const APP_VERSION = '2026.12.18b';
 let newVersion = '';
 async function checkAppUpdate(manual) {
   try {
@@ -432,7 +432,7 @@ const TILES = [
   ['restart', '🔄', 'Restart'], ['shutdown', '⏻', 'Shut down'],
 ];
 const POWER = ['shutdown', 'restart', 'sleep'];
-const MEDIA_KEYS = [['prev', '⏮', 'Prev'], ['play', '⏯', 'Play/Pause'], ['next', '⏭', 'Next'], ['voldown', '🔉', 'Vol −'], ['mute', '🔇', 'Mute'], ['volup', '🔊', 'Vol +']];
+const MEDIA_KEYS = [['voldown', '🔉', 'Vol −'], ['mute', '🔇', 'Mute'], ['volup', '🔊', 'Vol +']];
 const VIDEO_KEYS = [['left', '⏪', '5 s back'], ['space', '⏯', 'Space'], ['right', '⏩', '5 s ahead'], ['f', '⛶', 'Full screen'], ['esc', '⎋', 'Esc'], ['alttab', '🗔', 'Switch app'], ['up', '⬆️', 'Up'], ['down', '⬇️', 'Down'], ['desk', '🖥️', 'Desktop']];
 
 // ---------- Home shortcuts: the user picks and orders them (saved per PC on this phone) ----------
@@ -670,20 +670,41 @@ const VK = {
 };
 function remoteView() {
   const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
-  return `<div class="pad" id="pad"><span>Touchpad</span><small>Move a finger to move the mouse · Tap to click<br>Two-finger tap = right click · Two fingers up/down = scroll</small></div>
+  return `<button class="media-pull" data-act="mediaSheet">🎵 Media keys <span>⌃</span></button>
+    <div class="pad" id="pad"><span>Touchpad</span><small>Move a finger to move the mouse · Tap to click<br>Two-finger tap = right click · Two fingers up/down = scroll</small></div>
     <div class="pad-lr"><button id="btnL" aria-label="Left click (hold to drag)">Left</button><button id="btnR" aria-label="Right click">Right</button></div>
     <h2>Type on the PC</h2>
-    <div class="row"><input class="field" id="typeIn" placeholder="Type here, it appears on the PC" autocomplete="off" enterkeyhint="send" /><button class="btn primary" data-act="sendText">Send</button></div>
-    <div class="keys" style="margin-top:8px">${b('enter', '↵', 'Enter')}${b('back', '⌫', 'Backspace')}${b('close', '✕', 'Close window', 'danger')}</div>
+    <div class="row"><input class="field" id="typeIn" placeholder="Type here…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" /><button class="btn primary" data-act="key" data-v="enter">↵ Enter</button></div>
+    <div class="keys two" style="margin-top:8px">${b('close', '✕', 'Close window', 'danger')}${b('back', '⌫', 'Backspace')}</div>
     <p class="muted small" style="margin-top:12px">The PC only sends the screen while this page is open. Turn the phone sideways in full screen for a bigger view.</p>`;
 }
+function mediaKeys() {
+  const b = ([k, i, t]) => `<button class="btn key" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
+  return `<h2>Video player keys</h2>
+    <div class="keys">${VIDEO_KEYS.map(b).join('')}</div>
+    <h2>Volume</h2>
+    <div class="keys">${MEDIA_KEYS.map(b).join('')}</div>`;
+}
 function mediaView() {
-  const b = ([k, i, t], cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
-  return `<h2>Media (YouTube, music, videos)</h2>
-    <div class="keys six">${MEDIA_KEYS.map((x) => b(x, x[0] === 'play' ? 'primary' : '')).join('')}</div>
-    <h2>Video player keys</h2>
-    <div class="keys">${VIDEO_KEYS.map((x) => b(x)).join('')}</div>
-    <p class="muted small" style="margin-top:12px">Tip: add the ones you use most to Home with ✎ Edit.</p>`;
+  return mediaKeys() + '<p class="muted small" style="margin-top:12px">Tip: add the ones you use most to Home with ✎ Edit.</p>';
+}
+function mediaSheet() {
+  sheet(`<div class="sheet-grab" data-act="closeSheet"></div>${mediaKeys()}<div class="acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
+  const card = $('#sheetCard'); let y0 = null;
+  card.ontouchstart = (e) => { y0 = card.scrollTop <= 0 ? e.touches[0].clientY : null; };
+  card.ontouchend = (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 80) closeSheet(); y0 = null; };
+}
+// Typing on the PC as you type: only what changed is sent (new letters, or Backspace).
+let typed = '';
+function typeLive(el) {
+  const v = el.value;
+  let i = 0;
+  while (i < typed.length && i < v.length && typed[i] === v[i]) i++;
+  const ev = [];
+  if (typed.length > i) ev.push(...Array.from({ length: typed.length - i }, () => ({ t: 'k', keys: VK.back })));
+  if (v.length > i) ev.push({ t: 'txt', s: v.slice(i) });
+  typed = v;
+  if (ev.length) input(ev);
 }
 let inQ = [];
 let inTimer = null;
@@ -759,7 +780,10 @@ function bindPad() {
   const lUp = () => { clearTimeout(L._t); if (held) { input([{ t: 'u', b: 'l' }]); L.classList.remove('on'); held = false; } else if (Date.now() - downAt < 350) input([{ t: 'c', b: 'l' }]); downAt = 0; };
   L.addEventListener('pointerup', lUp);
   L.addEventListener('pointercancel', lUp);
-  R.addEventListener('click', () => input([{ t: 'c', b: 'r' }]));
+  R.addEventListener('pointerdown', (e) => { e.preventDefault(); R.classList.add('on'); });
+  const rUp = (e) => { if (!R.classList.contains('on')) return; R.classList.remove('on'); if (e.type === 'pointerup') { input([{ t: 'c', b: 'r' }]); if (navigator.vibrate) navigator.vibrate(10); } };
+  R.addEventListener('pointerup', rUp);
+  R.addEventListener('pointercancel', rUp);
 }
 
 // ---------- Assistant ----------
@@ -894,7 +918,8 @@ document.addEventListener('click', async (e) => {
       closeSheet(); pickDone({ kind: 'open', target: t, label: t.replace(/^https?:\/\//i, '') });
       break;
     }
-    case 'key': sendKeys(v); break;
+    case 'key': sendKeys(v); if (v === 'enter') { const t = $('#typeIn'); if (t) { t.value = ''; typed = ''; } } break;
+    case 'mediaSheet': mediaSheet(); break;
     case 'appCheck': checkAppUpdate(true); break;
     case 'appUpdate': updateApp(); break;
     case 'editShort': if (S.keys == null) await loadKeys(); shortSheet(); break;
@@ -931,7 +956,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'q') { const q = e.target.value.trim(); if (q) find(q); else { S.search = ''; openPath(S.path); } e.target.blur(); }
   if (e.target.id === 'pairCode') claim();
-  if (e.target.id === 'typeIn') { e.preventDefault(); sendText(true); }
+  if (e.target.id === 'typeIn') { e.preventDefault(); typeLive(e.target); sendKeys('enter'); e.target.value = ''; typed = ''; }
   if (e.target.id === 'aiText' && !e.shiftKey) { e.preventDefault(); aiSend(); }
   if (e.target.id === 'pickLinkIn') $('[data-act="pickLink"]').click();
 });
@@ -965,3 +990,5 @@ function start() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
   start();
 }());
+
+document.addEventListener('input', (e) => { if (e.target.id === 'typeIn') typeLive(e.target); });
