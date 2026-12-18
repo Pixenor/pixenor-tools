@@ -17,6 +17,7 @@ const CHANGES = {
     'Pages scroll again, tabs stay at the bottom',
     'Live PC fits the screen: live view, keys and a bigger touchpad, no scrolling',
     'Double tap the live screen for a full, sideways view',
+    'In full view the screen is a touchpad: tap = left click, double tap = right click',
     'Zoom, screenshot and full view moved into Type & media keys',
     'Right click fixed, and the touchpad follows your finger faster',
     'Drag ☰ to reorder your Home shortcuts',
@@ -863,13 +864,53 @@ function bindPad() {
   R.addEventListener('touchstart', right, { passive: false });
   R.addEventListener('pointerdown', right);
   R.addEventListener('click', right);
-  // Double tap the live screen: full view (and back).
-  const box = $('#liveIn'); let tapAt = 0; let tx = 0; let ty = 0;
+  // Live screen. Normal view: double tap opens full view.
+  // Full view: the screen is a touchpad. Drag = move, tap = left click, double tap = right click,
+  // two fingers up/down = scroll.
+  const box = $('#liveIn'); const live = $('#live');
+  let tapAt = 0; let tx = 0; let ty = 0; let tapTimer = null;
+  const fp = new Map(); let fStart = 0; let fMoved = 0; let fMax = 0; let fScroll = 0; let gx = 0; let gy = 0;
+  const isFull = () => live.classList.contains('full');
+  const turned = () => isFull() && matchMedia('(orientation: portrait)').matches;
+  box.addEventListener('pointerdown', (e) => {
+    if (!isFull()) return;
+    e.preventDefault();
+    if (!fp.size) { fStart = Date.now(); fMoved = 0; fMax = 0; fScroll = 0; }
+    fp.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    fMax = Math.max(fMax, fp.size);
+  });
+  box.addEventListener('pointermove', (e) => {
+    const p = fp.get(e.pointerId);
+    if (!p || !isFull()) return;
+    e.preventDefault();
+    let dx = e.clientX - p.x; let dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    fMoved += Math.abs(dx) + Math.abs(dy);
+    if (turned()) [dx, dy] = [dy, -dx]; // the picture is turned sideways, so the finger is too
+    if (fp.size === 1) {
+      gx += speed(dx); gy += speed(dy);
+      const mx = Math.trunc(gx); const my = Math.trunc(gy);
+      if (mx || my) { gx -= mx; gy -= my; input([{ t: 'm', x: mx, y: my }]); }
+    } else if ([...fp.keys()][0] === e.pointerId) {
+      fScroll += dy;
+      const n = Math.trunc(fScroll / 18);
+      if (n) { fScroll -= n * 18; input([{ t: 'w', n }]); }
+    }
+  });
+  const fEnd = (e) => {
+    if (!fp.delete(e.pointerId) || fp.size) return;
+    if (Date.now() - fStart > 300 || fMoved > 12 || fMax > 1) return;
+    // A tap: wait a moment to see if a second tap follows (then it is a right click).
+    if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; input([{ t: 'c', b: 'r' }]); if (navigator.vibrate) navigator.vibrate(15); return; }
+    tapTimer = setTimeout(() => { tapTimer = null; input([{ t: 'c', b: 'l' }]); if (navigator.vibrate) navigator.vibrate(10); }, 260);
+  };
   box.addEventListener('pointerup', (e) => {
+    if (isFull()) { fEnd(e); return; }
     const near = Math.abs(e.clientX - tx) < 30 && Math.abs(e.clientY - ty) < 30;
     if (Date.now() - tapAt < 320 && near) { tapAt = 0; toggleFull(); return; }
     tapAt = Date.now(); tx = e.clientX; ty = e.clientY;
   });
+  box.addEventListener('pointercancel', (e) => { if (isFull()) fEnd(e); });
 }
 
 // ---------- Assistant ----------
