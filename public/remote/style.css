@@ -25,7 +25,12 @@ button { cursor: pointer; border: 0; background: none; }
 .small { font-size: 13px; }
 
 /* layout */
-.shell { display: flex; flex-direction: column; position: fixed; inset: 0; }
+.shell { display: flex; flex-direction: column; height: 100%; }
+/* The page itself never scrolls (only the middle part does), so the tabs stay at the very bottom */
+html, body { overflow: hidden; overscroll-behavior: none; }
+.main { min-height: 0; overscroll-behavior: contain; }
+/* Home Screen app: fill the whole screen, so no empty space under the tabs */
+@media (display-mode: standalone) { html, body, .shell { height: 100vh; } }
 .top { padding: calc(10px + var(--safe-top)) 14px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .top .pc { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; padding: 4px 0; }
 .top .pc img { width: 30px; height: 30px; border-radius: 8px; }
