@@ -272,3 +272,8 @@ input, textarea, select, .field { font-size: 16px; }
 /* Full view: the screen is a touchpad */
 .live.full .live-in { touch-action: none; user-select: none; -webkit-user-select: none; }
 .live.full .live-in img { pointer-events: none; -webkit-touch-callout: none; }
+/* PC sound on/off, in the corner of the live screen */
+.live .snd { position: absolute; right: 8px; top: 8px; z-index: 3; width: 36px; height: 36px; border-radius: 10px; background: rgba(0,0,0,.55); font-size: 17px; display: flex; align-items: center; justify-content: center; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.live .snd.on { background: var(--accent); }
+.live.full .snd { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
+@media (orientation: portrait) { .live.full .snd { top: 10px; right: 10px; } }

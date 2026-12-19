@@ -10,9 +10,12 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.19c';
+const APP_VERSION = '2026.12.20';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.20': [
+    'Hear the PC: tap 🔇 in the corner of the live screen to turn the PC sound on or off (needs AutoKeys 2.28 on the PC)',
+  ],
   '2026.12.19c': [
     'Pages scroll again, tabs stay at the bottom',
     'Live PC fits the screen: live view, keys and a bigger touchpad, no scrolling',
@@ -224,7 +227,7 @@ function render() {
         `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><i>${i}</i>${t}</button>`).join('')}
     </nav>
   </div>`;
-  if (S.tab === 'live' && S.conn === 'online') { startLive(); bindPad(); applyZoom(); }
+  if (S.tab === 'live' && S.conn === 'online') { startLive(); bindPad(); applyZoom(); if (snd.on) soundLoop(); }
 }
 function stateView() {
   if (S.conn === 'offline') {
@@ -375,6 +378,7 @@ function liveView() {
   return `<div class="live" id="live">
       <div class="live-in" id="liveIn"><img id="liveImg" alt="" /></div>
       <div class="tag" id="liveTag">Connecting…</div>
+      <button class="snd${snd.on ? ' on' : ''}" id="sndBtn" data-act="sound" aria-label="PC sound">${snd.on ? '🔊' : '🔇'}</button>
       <div class="live-ctl">
         <button class="icon-btn" data-act="zoomOut" aria-label="Zoom out">−</button>
         <span class="zl" id="zoomLbl">${Math.round(S.zoom * 100)}%</span>
@@ -413,6 +417,54 @@ function startLive() {
     }
   }
 }
+// PC sound: the PC records what it plays; we fetch the new pieces again and again and play
+// them a little behind, so small delays on the way don't cut the sound.
+const snd = { on: false, ctx: null, run: 0, next: 0, rate: 32000 };
+async function soundToggle() {
+  snd.on = !snd.on;
+  const b = $('#sndBtn'); if (b) { b.textContent = snd.on ? '🔊' : '🔇'; b.classList.toggle('on', snd.on); }
+  if (!snd.on) { snd.run++; if (snd.ctx) snd.ctx.suspend().catch(() => {}); return; }
+  try {
+    if (!snd.ctx) snd.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    await snd.ctx.resume();
+  } catch { /* plays once allowed */ }
+  soundLoop();
+}
+async function soundLoop() {
+  const run = ++snd.run;
+  let since = -1; let fails = 0;
+  while (run === snd.run && snd.on && S.tab === 'live' && !document.hidden) {
+    try {
+      if (snd.ctx && snd.ctx.state !== 'running') snd.ctx.resume().catch(() => {});
+      const r = await fetch(url('audio', { since }), { cache: 'no-store' });
+      if (r.status === 404) throw new Error('old');
+      if (!r.ok) throw new Error('bad');
+      const seq = Number(r.headers.get('X-Seq')); if (seq >= 0) since = seq;
+      snd.rate = Number(r.headers.get('X-Rate')) || snd.rate;
+      const buf = await r.arrayBuffer();
+      if (run === snd.run) playPcm(new Int16Array(buf, 0, buf.byteLength >> 1));
+      fails = 0;
+    } catch (e) {
+      if (e.message === 'old' || ++fails > 6) {
+        if (run === snd.run) { snd.on = false; const b = $('#sndBtn'); if (b) { b.textContent = '🔇'; b.classList.remove('on'); } }
+        toast(e.message === 'old' ? 'Update AutoKeys on the PC to hear its sound' : 'Could not get the PC sound', true);
+        return;
+      }
+      await new Promise((z) => setTimeout(z, 1000));
+    }
+  }
+}
+function playPcm(pcm) {
+  const c = snd.ctx;
+  if (!c || !pcm.length) return;
+  const b = c.createBuffer(1, pcm.length, snd.rate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) d[i] = pcm[i] / 32768;
+  const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination);
+  const now = c.currentTime;
+  if (snd.next < now + 0.03 || snd.next > now + 1.2) snd.next = now + 0.25; // too late or too far behind: start fresh
+  s.start(snd.next); snd.next += b.duration;
+}
 // Zoom: the picture gets wider than the box, and the box scrolls to every side.
 function setZoom(d) {
   const steps = [1, 1.5, 2, 3, 4];
@@ -448,6 +500,7 @@ function toggleFull(on) {
 }
 function stopLive() {
   liveRun++;
+  snd.run++;
   S.liveOn = false;
   const img = $('#liveImg');
   if (img) { img.onerror = null; img.removeAttribute('src'); }
@@ -1049,6 +1102,7 @@ document.addEventListener('click', async (e) => {
     }
     case 'key': sendKeys(v); if (v === 'enter') { const t = $('#typeIn'); if (t) { t.value = ''; typed = ''; } } break;
     case 'mediaSheet': mediaSheet(); break;
+    case 'sound': soundToggle(); break;
     case 'appCheck': checkAppUpdate(true); break;
     case 'appUpdate': updateApp(); break;
     case 'editShort': if (S.keys == null) await loadKeys(); shortSheet(); break;
