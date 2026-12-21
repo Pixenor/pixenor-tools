@@ -295,3 +295,6 @@ input, textarea, select, .field { font-size: 16px; }
 body.kb .nav { display: none; }
 body.kb .live-main .live:not(.full) .live-in { max-height: 26vh; min-height: 90px; }
 body.kb .main { padding-bottom: 4px; }
+/* Live screen edge to edge (no side margins) */
+.live-main { padding-top: 0; }
+.live-main .live:not(.full) { margin: 0 -14px; border-radius: 0; }

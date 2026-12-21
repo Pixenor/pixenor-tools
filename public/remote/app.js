@@ -10,9 +10,10 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.21b';
+const APP_VERSION = '2026.12.21c';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.21c': ['Live PC: the live screen now fills the full width, left to right'],
   '2026.12.21b': [
     'Typing on Live PC keeps the live screen in view above the keyboard',
     'New folder and Delete say clearly when AutoKeys on the PC needs an update',
