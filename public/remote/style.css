@@ -277,3 +277,17 @@ input, textarea, select, .field { font-size: 16px; }
 .live .snd.on { background: var(--accent); }
 .live.full .snd { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
 @media (orientation: portrait) { .live.full .snd { top: 10px; right: 10px; } }
+/* Quick PC switch from the top bar */
+.top .pc u { text-decoration: none; color: var(--accent); }
+.pc-caret { font-style: normal; color: var(--muted); font-size: 14px; margin-left: -4px; }
+/* Files: ⋯ on folders, new folder */
+.item-wrap { position: relative; }
+.item-wrap .item:has(+ .more-btn) { padding-right: 84px; }
+.item-wrap .go { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }
+.more-btn { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); width: 38px; height: 34px; border-radius: 10px; background: var(--card2); color: var(--ink); font-size: 18px; line-height: 1; }
+.crumbs .btn.sm { padding: 7px 10px; }
+.btn.danger { color: var(--bad); }
+/* Type & media keys in the touchpad's place */
+.keys-panel { margin-top: 6px; }
+.live-main .keys-panel { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 6px; }
+.keys-panel h2:first-child { margin-top: 4px; }
