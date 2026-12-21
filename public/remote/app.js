@@ -10,9 +10,13 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.21';
+const APP_VERSION = '2026.12.21b';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.21b': [
+    'Typing on Live PC keeps the live screen in view above the keyboard',
+    'New folder and Delete say clearly when AutoKeys on the PC needs an update',
+  ],
   '2026.12.21': [
     'Tap the PC name at the top to switch PCs',
     'Files: make a new folder, delete files and folders (⋯ next to a folder; needs AutoKeys 2.29 on the PC)',
@@ -351,7 +355,7 @@ function folderSheet(it) {
 // New folder / delete need AutoKeys 2.29 on the PC (older ones answer 404).
 async function fsCall(body) {
   try { return await api('fs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) {
-    toast(/404/.test(e.message) ? 'Update AutoKeys on the PC to do this' : e.message, true); return null;
+    toast(/404|^Not found$/.test(e.message) ? 'Update AutoKeys on the PC (2.29 or newer) to do this' : e.message, true); return null;
   }
 }
 async function newFolder() {
@@ -1236,3 +1240,24 @@ function start() {
 }());
 
 document.addEventListener('input', (e) => { if (e.target.id === 'typeIn') typeLive(e.target); });
+
+// Phone keyboard: iPhone pushes the whole page up to show the text box, hiding the live screen.
+// Keep the app exactly the size of what is still visible, so the live screen stays on top
+// and the keys panel scrolls to the text box instead.
+(function keepVisible() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const fit = () => {
+    const sh = document.querySelector('.shell');
+    const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && vv.height < window.innerHeight - 80;
+    document.body.classList.toggle('kb', !!typing);
+    if (!sh) return;
+    if (typing) { sh.style.height = vv.height + 'px'; sh.style.transform = `translateY(${vv.offsetTop}px)`; } else { sh.style.height = ''; sh.style.transform = ''; }
+    const t = document.activeElement;
+    if (typing && t && t.id === 'typeIn') { const pnl = $('#keysPanel'); if (pnl) pnl.scrollTop += t.getBoundingClientRect().top - pnl.getBoundingClientRect().top - 36; }
+  };
+  vv.addEventListener('resize', fit);
+  vv.addEventListener('scroll', fit);
+  document.addEventListener('focusin', () => setTimeout(fit, 50));
+  document.addEventListener('focusout', () => setTimeout(fit, 50));
+}());

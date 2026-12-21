@@ -291,3 +291,7 @@ input, textarea, select, .field { font-size: 16px; }
 .keys-panel { margin-top: 6px; }
 .live-main .keys-panel { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 6px; }
 .keys-panel h2:first-child { margin-top: 4px; }
+/* Phone keyboard open: no tabs, smaller live screen, so the screen and the text box both show */
+body.kb .nav { display: none; }
+body.kb .live-main .live:not(.full) .live-in { max-height: 26vh; min-height: 90px; }
+body.kb .main { padding-bottom: 4px; }
