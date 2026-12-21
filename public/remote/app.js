@@ -10,9 +10,12 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.21d';
+const APP_VERSION = '2026.12.21e';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.21e': [
+    'Locked PC: with AutoKeys 3.1 you can see the Windows sign-in screen and type your password from here (turn it on once in AutoKeys Settings > Phone on the PC)',
+  ],
   '2026.12.21d': [
     'Using this app on a computer? Your mouse and keyboard now work on the live screen: point, click, drag, scroll, and click the screen then type (needs AutoKeys 3.0.1 on the PC)',
   ],
@@ -424,6 +427,7 @@ function liveView() {
   return `<div class="live" id="live">
       <div class="live-in" id="liveIn"><img id="liveImg" alt="" /></div>
       <div class="tag" id="liveTag">Connecting…</div>
+      <div class="tag lock-note hidden" id="lockNote"></div>
       <div class="tag kbd-tag hidden" id="kbdTag">⌨️ Your keyboard types on the PC · click outside to stop</div>
       <button class="snd${snd.on ? ' on' : ''}" id="sndBtn" data-act="sound" aria-label="PC sound">${snd.on ? '🔊' : '🔇'}</button>
       <div class="live-ctl">
@@ -448,6 +452,7 @@ function startLive() {
   img.onerror = () => { if (run === liveRun && !got) poll(); };
   img.src = url('stream', { t: Date.now() });
   setTimeout(() => { if (run === liveRun && !got) poll(); }, 6000);
+  lockLoop(run);
   // Some networks hold back a never-ending stream: then fetch one picture after another.
   async function poll() {
     img.onerror = null;
@@ -462,6 +467,23 @@ function startLive() {
         } else await new Promise((z) => setTimeout(z, 500));
       } catch { if (tag) tag.textContent = 'Reconnecting…'; await new Promise((z) => setTimeout(z, 1500)); }
     }
+  }
+}
+// The Windows sign-in screen: the PC can only show and use it when its owner turned on the
+// sign-in screen helper in AutoKeys (3.1.0+). Without it the picture goes black, so say why.
+async function lockLoop(run) {
+  if (!atLeast(S.info && S.info.version, '3.1.0')) return;
+  while (run === liveRun && S.tab === 'live' && !document.hidden) {
+    try {
+      const j = await api('lock', {}, false);
+      const note = $('#lockNote');
+      if (note) {
+        note.classList.toggle('hidden', !j.locked);
+        note.textContent = j.helper ? '🔒 Sign-in screen: click it, then type your password'
+          : '🔒 The PC is locked. To sign in from here, turn on "Use the Windows sign-in screen from the phone" in AutoKeys Settings > Phone (on the PC, once)';
+      }
+    } catch { /* try again */ }
+    await new Promise((z) => setTimeout(z, 3000));
   }
 }
 // PC sound: the PC records what it plays; we fetch the new pieces again and again and play
