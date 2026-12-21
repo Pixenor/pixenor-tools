@@ -89,6 +89,7 @@ h2:first-child { margin-top: 4px; }
 .live.zoomed img { max-width: none; }
 .live .tag { position: absolute; left: 10px; top: 10px; background: rgba(0,0,0,.6); padding: 3px 9px; border-radius: 8px; font-size: 12px; pointer-events: none; }
 .live .kbd-tag { top: auto; bottom: 10px; background: rgba(0,117,255,.85); color: #fff; }
+.live .lock-note { top: 40px; right: 50px; background: rgba(200,60,40,.9); color: #fff; line-height: 1.35; }
 .live.kbd .live-in { outline: 2px solid #0075ff; outline-offset: -2px; }
 .live-ctl { display: none; }
 .live.full { position: fixed; inset: 0; z-index: 30; border-radius: 0; }
