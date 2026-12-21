@@ -10,9 +10,12 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.21c';
+const APP_VERSION = '2026.12.21d';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.21d': [
+    'Using this app on a computer? Your mouse and keyboard now work on the live screen: point, click, drag, scroll, and click the screen then type (needs AutoKeys 3.0.1 on the PC)',
+  ],
   '2026.12.21c': ['Live PC: the live screen now fills the full width, left to right'],
   '2026.12.21b': [
     'Typing on Live PC keeps the live screen in view above the keyboard',
@@ -421,6 +424,7 @@ function liveView() {
   return `<div class="live" id="live">
       <div class="live-in" id="liveIn"><img id="liveImg" alt="" /></div>
       <div class="tag" id="liveTag">Connecting…</div>
+      <div class="tag kbd-tag hidden" id="kbdTag">⌨️ Your keyboard types on the PC · click outside to stop</div>
       <button class="snd${snd.on ? ' on' : ''}" id="sndBtn" data-act="sound" aria-label="PC sound">${snd.on ? '🔊' : '🔇'}</button>
       <div class="live-ctl">
         <button class="icon-btn" data-act="zoomOut" aria-label="Zoom out">−</button>
@@ -887,7 +891,7 @@ async function flushInput() {
   const out = [];
   for (const e of inQ.splice(0)) {
     const last = out[out.length - 1];
-    if (e.t === 'm' && last && last.t === 'm') { last.x += e.x; last.y += e.y; } else if (e.t === 'w' && last && last.t === 'w') last.n += e.n; else out.push({ ...e });
+    if (e.t === 'pf' && last && last.t === 'pf') { last.x = e.x; last.y = e.y; } else if (e.t === 'm' && last && last.t === 'm') { last.x += e.x; last.y += e.y; } else if (e.t === 'w' && last && last.t === 'w') last.n += e.n; else out.push({ ...e });
   }
   try { await api('input', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ events: out }) }); } catch (e) { toast(e.message, true); }
   inBusy = false;
@@ -978,13 +982,14 @@ function bindPad() {
   const isFull = () => live.classList.contains('full');
   const turned = () => isFull() && matchMedia('(orientation: portrait)').matches;
   box.addEventListener('pointerdown', (e) => {
-    if (!isFull()) return;
+    if (e.pointerType === 'mouse' || !isFull()) return;
     e.preventDefault();
     if (!fp.size) { fStart = Date.now(); fMoved = 0; fMax = 0; fScroll = 0; }
     fp.set(e.pointerId, { x: e.clientX, y: e.clientY });
     fMax = Math.max(fMax, fp.size);
   });
   box.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') return;
     const p = fp.get(e.pointerId);
     if (!p || !isFull()) return;
     e.preventDefault();
@@ -1012,13 +1017,102 @@ function bindPad() {
     tapTimer = setTimeout(() => { tapTimer = null; input([{ t: 'c', b: 'l' }]); if (navigator.vibrate) navigator.vibrate(10); }, 260);
   };
   box.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse') return;
     if (isFull()) { fEnd(e); return; }
     const near = Math.abs(e.clientX - tx) < 30 && Math.abs(e.clientY - ty) < 30;
     if (Date.now() - tapAt < 320 && near) { tapAt = 0; toggleFull(); return; }
     tapAt = Date.now(); tx = e.clientX; ty = e.clientY;
   });
-  box.addEventListener('pointercancel', (e) => { if (isFull()) fEnd(e); });
+  box.addEventListener('pointercancel', (e) => { if (e.pointerType !== 'mouse' && isFull()) fEnd(e); });
+  bindMouse(box);
 }
+
+// A real mouse on the live screen (the app opened on a computer): the PC's pointer goes exactly
+// where you point; clicks, drags and the wheel go to the PC. After you click the live screen,
+// your keyboard types on the PC too, until you click somewhere else in the app.
+const VER = (v) => String(v || '0').split('.').map((n) => parseInt(n, 10) || 0);
+const atLeast = (v, w) => { const a = VER(v); const b = VER(w); for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return true; };
+const mouseOk = () => atLeast(S.info && S.info.version, '3.0.1');
+let kbdOn = false;
+function setKbd(on) {
+  kbdOn = on;
+  const l = $('#live'); if (l) l.classList.toggle('kbd', on);
+  const t = $('#kbdTag'); if (t) t.classList.toggle('hidden', !on);
+}
+function bindMouse(box) {
+  const img = $('#liveImg');
+  if (!img) return;
+  setKbd(false);
+  // Where the picture is drawn inside the img box (object-fit: contain), as 0..1 of the PC screen.
+  const at = (e) => {
+    const r = img.getBoundingClientRect(); const w = img.naturalWidth || 16; const h = img.naturalHeight || 9;
+    const k = Math.min(r.width / w, r.height / h); const dw = w * k; const dh = h * k;
+    const x = (e.clientX - (r.left + (r.width - dw) / 2)) / dw; const y = (e.clientY - (r.top + (r.height - dh) / 2)) / dh;
+    return x < 0 || y < 0 || x > 1 || y > 1 ? null : { t: 'pf', x: +x.toFixed(5), y: +y.toFixed(5) };
+  };
+  const B = ['l', 'm', 'r'];
+  const held = new Set();
+  let warned = false;
+  const ok = () => { if (mouseOk()) return true; if (!warned) { warned = true; toast('Update AutoKeys on the PC to 3.0.1 or newer to use your mouse on the live screen', true); } return false; };
+  let moveAt = 0; let moveTimer = null; let last = null;
+  const sendMove = () => { moveTimer = null; moveAt = Date.now(); if (last) input([last]); last = null; };
+  box.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !mouseOk()) return;
+    const p = at(e); if (!p) return;
+    last = p;
+    const wait = 40 - (Date.now() - moveAt);
+    if (wait <= 0) sendMove(); else if (!moveTimer) moveTimer = setTimeout(sendMove, wait);
+  });
+  box.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    e.preventDefault();
+    if (!ok()) return;
+    const p = at(e); if (!p) return;
+    const b = B[e.button] || 'l';
+    held.add(b); last = null;
+    try { box.setPointerCapture(e.pointerId); } catch { /* fine */ }
+    input([p, { t: 'd', b }]);
+    setKbd(true);
+  });
+  const up = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const b = B[e.button] || 'l';
+    if (!held.delete(b)) return;
+    const p = at(e);
+    input(p ? [p, { t: 'u', b }] : [{ t: 'u', b }]);
+  };
+  box.addEventListener('pointerup', up);
+  box.addEventListener('pointercancel', (e) => { if (e.pointerType === 'mouse') for (const b of held) input([{ t: 'u', b }]); held.clear(); });
+  box.addEventListener('contextmenu', (e) => { if (mouseOk()) e.preventDefault(); });
+  box.addEventListener('dblclick', (e) => e.preventDefault());
+  let wheel = 0;
+  box.addEventListener('wheel', (e) => {
+    if (!mouseOk() || e.ctrlKey) return;
+    e.preventDefault();
+    // A wheel notch is about 100 px; line/page based wheels count each event as a notch.
+    if (e.deltaMode !== 0) { input([{ t: 'w', n: e.deltaY < 0 ? 1 : -1 }]); return; }
+    wheel += e.deltaY;
+    const n = Math.trunc(wheel / 100);
+    if (n) { wheel -= n * 100; input([{ t: 'w', n: -n }]); }
+  }, { passive: false });
+}
+// Clicking anywhere else in the app gives the keyboard back to the app.
+document.addEventListener('pointerdown', (e) => { if (kbdOn && !e.target.closest('#liveIn')) setKbd(false); }, true);
+document.addEventListener('keydown', (e) => {
+  if (!kbdOn || S.tab !== 'live' || !$('#liveIn')) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) { input([{ t: 'txt', s: e.key }]); return; }
+  if (['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'].includes(e.key) || !e.keyCode) return;
+  const keys = [];
+  if (e.ctrlKey) keys.push(0x11);
+  if (e.shiftKey) keys.push(0x10);
+  if (e.altKey) keys.push(0x12);
+  if (e.metaKey) keys.push(0x5B);
+  keys.push(e.keyCode);
+  input([{ t: 'k', keys }]);
+}, true);
 
 // ---------- Assistant ----------
 const AI_IDEAS = ['Every day at 9 PM take a screenshot', 'When I type @@ write my email', 'Open YouTube with Ctrl+Alt+Y', 'Lock the PC at 11 PM every night'];
