@@ -10,9 +10,14 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.20';
+const APP_VERSION = '2026.12.21';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.21': [
+    'Tap the PC name at the top to switch PCs',
+    'Files: make a new folder, delete files and folders (⋯ next to a folder; needs AutoKeys 2.29 on the PC)',
+    'Live PC: Type & media keys open in the touchpad\'s place, so the live screen stays. Tap Touchpad to go back',
+  ],
   '2026.12.20': [
     'Hear the PC: tap 🔇 in the corner of the live screen to turn the PC sound on or off (needs AutoKeys 2.28 on the PC)',
   ],
@@ -216,7 +221,7 @@ function render() {
   const label = S.conn === 'online' ? 'Connected' : S.conn === 'offline' ? 'Not connected' : 'Connecting…';
   app.innerHTML = `<div class="shell">
     <div class="top">
-      <button class="pc" data-act="tab" data-v="more"><img src="icon-192.png" alt="" /><div style="min-width:0"><b>${esc(pc().name)}</b><span><i class="dot ${dot}"></i>${label}</span></div></button>
+      <button class="pc" data-act="pcSheet"><img src="icon-192.png" alt="" /><div style="min-width:0"><b>${esc(pc().name)}</b><span><i class="dot ${dot}"></i>${label}${store.pcs.length > 1 ? ' · <u>switch</u>' : ''}</span></div><i class="pc-caret">⌄</i></button>
       <button class="icon-btn" data-act="refresh" aria-label="Refresh">⟳</button>
       <button class="icon-btn" data-act="tab" data-v="more" aria-label="PC settings">⚙️</button>
     </div>
@@ -291,17 +296,17 @@ function filesView() {
   const info = S.info || {};
   const chips = [...(info.places || []).map((p) => [p.name, p.path]), ...(info.drives || []).map((d) => [d.replace(/\\$/, ''), d])];
   const list = S.loading ? '<div class="empty"><span class="spin"></span></div>'
-    : S.items.length ? S.items.map((it, i) => `<button class="item" data-act="item" data-i="${i}">
+    : S.items.length ? S.items.map((it, i) => `<div class="item-wrap"><button class="item" data-act="item" data-i="${i}">
         <span class="ic">${!it.dir && EXT.img.test(it.name) && it.size < 40e6 ? `<img loading="lazy" src="${esc(url('thumb', { p: it.path }))}" alt="" onerror="this.replaceWith('🖼️')" />` : fileIcon(it)}</span>
         <span class="tx"><b>${esc(it.name)}</b><span>${it.dir ? (S.search ? esc(it.path) : 'Folder') : esc(size(it.size) + (it.mtime ? ' · ' + when(it.mtime) : '') + (S.search ? ' · ' + it.path.replace(/\\[^\\]*$/, '') : ''))}</span></span>
-        ${it.dir ? '<span class="go">›</span>' : ''}</button>`).join('')
+        ${it.dir ? '<span class="go">›</span>' : ''}</button>${it.dir ? `<button class="more-btn" data-act="itemMore" data-i="${i}" aria-label="More">⋯</button>` : ''}</div>`).join('')
       : `<div class="empty">${S.search ? 'Nothing found' : 'Empty folder'}</div>`;
   return `<div class="row" style="margin-bottom:10px">
       <input class="field" id="q" type="search" placeholder="Find a file by name" value="${esc(S.search)}" enterkeyhint="search" />
     </div>
     <div class="chips">${chips.map(([n, p]) => `<button class="chip ${S.path === p ? 'on' : ''}" data-act="open" data-p="${esc(p)}">${esc(n)}</button>`).join('')}</div>
     ${S.search ? `<div class="crumbs"><button class="btn" data-act="clearSearch">← Back</button><span class="path">Results for “${esc(S.search)}”${S.path ? ' in ' + esc(S.path) : ''}</span></div>`
-      : `<div class="crumbs">${S.path ? `<button class="btn" data-act="open" data-p="${esc(S.parent)}">↑ Up</button>` : ''}<span class="path"><span dir="ltr">${esc(S.path || 'This PC')}</span></span></div>`}
+      : `<div class="crumbs">${S.path ? `<button class="btn" data-act="open" data-p="${esc(S.parent)}">↑ Up</button>` : ''}<span class="path"><span dir="ltr">${esc(S.path || 'This PC')}</span></span>${S.path ? '<button class="btn sm" data-act="newFolder">📁＋ New folder</button>' : ''}</div>`}
     <div class="list">${list}</div>
     <div id="upBox" class="card hidden" style="margin-top:12px"><div id="upText" class="small"></div><div class="progress"><div id="upBar"></div></div></div>
     <button class="fab" data-act="upload" aria-label="Send files to the PC">＋</button>
@@ -330,8 +335,41 @@ function fileSheet(it) {
       ${canView ? `<a class="btn" href="${esc(url('dl', { p: it.path, inline: 1 }))}" target="_blank" rel="noopener">👁️ Open</a>` : ''}
       <button class="btn" data-act="openOnPc" data-p="${esc(it.path)}" data-n="${esc(it.name)}">🖥️ Open on the PC</button>
       ${navigator.canShare && it.size < 300e6 ? `<button class="btn" data-act="share" data-p="${esc(it.path)}" data-n="${esc(it.name)}">📤 Share / Save to Photos</button>` : ''}
+      <button class="btn danger" data-act="delItem" data-p="${esc(it.path)}" data-n="${esc(it.name)}">🗑️ Delete</button>
       <button class="btn" data-act="closeSheet">Close</button>
     </div>`);
+}
+function folderSheet(it) {
+  sheet(`<h3>📁 ${esc(it.name)}</h3><div class="muted small">${esc(it.path)}</div>
+    <div class="acts">
+      <button class="btn primary" data-act="open" data-p="${esc(it.path)}">📂 Open</button>
+      <button class="btn" data-act="openOnPc" data-p="${esc(it.path)}" data-n="${esc(it.name)}">🖥️ Open on the PC</button>
+      <button class="btn danger" data-act="delItem" data-p="${esc(it.path)}" data-n="${esc(it.name)}">🗑️ Delete folder</button>
+      <button class="btn" data-act="closeSheet">Close</button>
+    </div>`);
+}
+// New folder / delete need AutoKeys 2.29 on the PC (older ones answer 404).
+async function fsCall(body) {
+  try { return await api('fs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) {
+    toast(/404/.test(e.message) ? 'Update AutoKeys on the PC to do this' : e.message, true); return null;
+  }
+}
+async function newFolder() {
+  sheet(`<h3>📁 New folder</h3><p class="muted small">In ${esc(S.path)}</p>
+    <input class="field" id="nfName" placeholder="Folder name" autocomplete="off" enterkeyhint="done" />
+    <div class="acts"><button class="btn primary" id="nfGo">Create</button><button class="btn" data-act="closeSheet">Cancel</button></div>`);
+  const inp = $('#nfName'); inp.focus();
+  const go = async () => {
+    const name = inp.value.trim(); if (!name) { inp.focus(); return; }
+    const j = await fsCall({ op: 'mkdir', dir: S.path, name });
+    if (j) { closeSheet(); toast('Folder made'); openPath(S.path); }
+  };
+  $('#nfGo').onclick = go;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+}
+async function delItem(p, name) {
+  if (!(await ask('Delete ' + name + '?', 'It goes to the Recycle Bin on the PC, so you can bring it back from there.', 'Delete'))) return;
+  if (await fsCall({ op: 'delete', p })) { toast('Moved to the Recycle Bin'); if (S.search) find(S.search); else openPath(S.path); }
 }
 async function share(p, name) {
   toast('Getting the file…');
@@ -775,9 +813,11 @@ const VK = {
 };
 function remoteView() {
   const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
-  return `<button class="media-pull" data-act="mediaSheet">⌨️ Type &amp; media keys <span>⌃</span></button>
-    <div class="pad" id="pad"><span>Touchpad</span><small>Tap = click · Two-finger tap = right click<br>Two fingers up/down = scroll · Double tap the screen = full view</small></div>
-    <div class="pad-lr"><button id="btnL" aria-label="Left click (hold to drag)">Left</button><button id="btnR" aria-label="Right click">Right</button></div>`;
+  const o = S.keysOpen;
+  return `<button class="media-pull" data-act="keysToggle" id="keysBtn">${keysLabel()}</button>
+    <div class="keys-panel${o ? '' : ' hidden'}" id="keysPanel">${liveTools()}${typeBox()}${mediaKeys()}</div>
+    <div class="pad${o ? ' hidden' : ''}" id="pad"><span>Touchpad</span><small>Tap = click · Two-finger tap = right click<br>Two fingers up/down = scroll · Double tap the screen = full view</small></div>
+    <div class="pad-lr${o ? ' hidden' : ''}" id="padLr"><button id="btnL" aria-label="Left click (hold to drag)">Left</button><button id="btnR" aria-label="Right click">Right</button></div>`;
 }
 function typeBox() {
   const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
@@ -795,18 +835,25 @@ function mediaKeys() {
 function mediaView() {
   return mediaKeys() + '<p class="muted small" style="margin-top:12px"></p>';
 }
-function mediaSheet() {
-  typed = '';
-  sheet(`<div class="sheet-grab" data-act="closeSheet"></div><h2 style="margin-top:0">Live screen</h2>
+// Type & media keys open in the touchpad's place (the live screen stays); the button then says Touchpad.
+const keysLabel = () => (S.keysOpen ? '🖱️ Touchpad <span>⌄</span>' : '⌨️ Type &amp; media keys <span>⌃</span>');
+function liveTools() {
+  return `<h2 style="margin-top:4px">Live screen</h2>
     <div class="keys four">
       <button class="btn key" data-act="zoomOut"><i>−</i>Zoom out</button>
       <button class="btn key" data-act="zoomIn"><i>＋</i>Zoom in</button>
       <button class="btn key" data-act="shot"><i>📸</i>Screenshot</button>
       <button class="btn key" data-act="full"><i>⛶</i>Full view</button>
-    </div>${typeBox()}${mediaKeys()}<div class="acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
-  const card = $('#sheetCard'); let y0 = null;
-  card.ontouchstart = (e) => { y0 = card.scrollTop <= 0 ? e.touches[0].clientY : null; };
-  card.ontouchend = (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 80) closeSheet(); y0 = null; };
+    </div>`;
+}
+function keysToggle() {
+  S.keysOpen = !S.keysOpen; typed = '';
+  const t = $('#typeIn'); if (t) { t.value = ''; if (!S.keysOpen) t.blur(); }
+  $('#keysBtn').innerHTML = keysLabel();
+  $('#keysPanel').classList.toggle('hidden', !S.keysOpen);
+  $('#pad').classList.toggle('hidden', S.keysOpen);
+  $('#padLr').classList.toggle('hidden', S.keysOpen);
+  if (S.keysOpen) $('#keysPanel').scrollTop = 0;
 }
 // Typing on the PC as you type: only what changed is sent (new letters, or Backspace).
 let typed = '';
@@ -1023,6 +1070,15 @@ function moreView() {
     <p class="muted small" style="margin-top:18px">Files you send from the phone go to the open folder, or to Downloads\\From phone. Screenshots and recordings are kept in Pictures\\AutoKeys Phone on the PC.</p>`;
 }
 
+// Tap the PC name at the top: pick another PC in one tap.
+function pcSheet() {
+  sheet(`<h3>Your PCs</h3><div class="list">${store.pcs.map((p, i) => `<button class="item" data-act="switch" data-i="${i}">
+      <span class="ic">💻</span><span class="tx"><b>${esc(p.name)}</b><span>${i === store.cur ? (S.conn === 'online' ? '● Connected now' : 'This one') : 'Tap to switch'}</span></span>${i === store.cur ? '<span class="go">✓</span>' : ''}</button>`).join('')}
+      <button class="item" data-act="addPc"><span class="ic">➕</span><span class="tx"><b>Connect another PC</b></span></button>
+      <button class="item" data-act="tab" data-v="more"><span class="ic">⚙️</span><span class="tx"><b>PC settings</b></span></button></div>
+    <div class="acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
+}
+
 // ---------- sheet / confirm ----------
 function sheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); $('#sheetCard').scrollTop = 0; }
 function closeSheet() { $('#sheet').classList.add('hidden'); $('#sheetCard').innerHTML = ''; }
@@ -1049,15 +1105,18 @@ document.addEventListener('click', async (e) => {
   if (!el) { if (e.target.id === 'sheet') closeSheet(); return; }
   const v = el.dataset.v;
   switch (el.dataset.act) {
-    case 'tab': if (S.tab === 'home') readTaskInputs(); if (v !== 'live') stopLive(); S.tab = v; render(); onTab(); break;
+    case 'tab': closeSheet(); if (S.tab === 'home') readTaskInputs(); if (v !== 'live') stopLive(); S.tab = v; render(); onTab(); break;
     case 'refresh': stopLive(); S.items = []; S.keys = null; await connect(true); break;
     case 'claim': claim(); break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
-    case 'open': openPath(el.dataset.p); break;
+    case 'open': closeSheet(); openPath(el.dataset.p); break;
     case 'clearSearch': S.search = ''; openPath(S.path); break;
     case 'item': { const it = S.items[Number(el.dataset.i)]; if (it.dir) openPath(it.path); else fileSheet(it); break; }
     case 'share': closeSheet(); share(el.dataset.p, el.dataset.n); break;
     case 'closeSheet': closeSheet(); break;
+    case 'newFolder': newFolder(); break;
+    case 'itemMore': folderSheet(S.items[Number(el.dataset.i)]); break;
+    case 'delItem': closeSheet(); delItem(el.dataset.p, el.dataset.n); break;
     case 'upload': $('#upFile').click(); break;
     case 'full': closeSheet(); toggleFull(); break;
     case 'zoomIn': setZoom(1); break;
@@ -1101,7 +1160,7 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'key': sendKeys(v); if (v === 'enter') { const t = $('#typeIn'); if (t) { t.value = ''; typed = ''; } } break;
-    case 'mediaSheet': mediaSheet(); break;
+    case 'keysToggle': keysToggle(); break;
     case 'sound': soundToggle(); break;
     case 'appCheck': checkAppUpdate(true); break;
     case 'appUpdate': updateApp(); break;
@@ -1121,8 +1180,9 @@ document.addEventListener('click', async (e) => {
     case 'aiNew': S.chat = []; render(); break;
     case 'aiChip': { const t = $('#aiText'); if (t) { t.value = el.textContent; aiSend(); } break; }
     case 'cancel': try { await api('tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cancel: el.dataset.id }) }); loadTasks(); } catch (err) { toast(err.message, true); } break;
-    case 'switch': stopLive(); store.cur = Number(el.dataset.i); saveStore(); resetPc(); connect(); break;
-    case 'addPc': store.cur = store.pcs.length; render(); break;
+    case 'pcSheet': pcSheet(); break;
+    case 'switch': closeSheet(); if (Number(el.dataset.i) === store.cur) { if (S.conn !== 'online') connect(true); break; } stopLive(); store.cur = Number(el.dataset.i); saveStore(); resetPc(); connect(); break;
+    case 'addPc': closeSheet(); store.cur = store.pcs.length; render(); break;
     case 'forget':
       if (!(await ask('Forget ' + pc().name + '?', 'This phone stops using this PC. You can connect it again with a new code.', 'Forget'))) return;
       stopLive(); store.pcs.splice(store.cur, 1); store.cur = 0; saveStore(); resetPc();
