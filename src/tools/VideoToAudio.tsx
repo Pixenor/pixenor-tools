@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import Dropzone from "../components/Dropzone";
 import Progress from "../components/Progress";
 import { Card, ErrorText, Field, inputCls, Segmented } from "../components/ui";
@@ -29,24 +29,38 @@ export default function VideoToAudio() {
     setError("");
   };
 
-  const openLink = (e: FormEvent) => {
-    e.preventDefault();
+  /** Opens a link and starts on it straight away with the chosen format. */
+  const openLink = (text: string) => {
     try {
-      pick(parseVideoLink(link));
+      const url = parseVideoLink(text);
+      pick(url);
+      void run(url);
     } catch (err) {
       setError(err instanceof UserError ? err.message : "That link can't be used.");
     }
   };
 
-  const run = async () => {
-    if (!source) return;
+  const submitLink = (e: FormEvent) => {
+    e.preventDefault();
+    openLink(link);
+  };
+
+  const pasteLink = (e: ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData("text").trim();
+    if (!/^https?:\/\/\S+$/i.test(text)) return;
+    e.preventDefault();
+    setLink(text);
+    openLink(text);
+  };
+
+  const run = async (source: File | URL) => {
     const ctl = (job.current = new AbortController());
     setError("");
     setResult(null);
     setProgress(0);
     try {
       const { blob, ext } = await extractAudio(source, { format, kbps }, (p) => !ctl.signal.aborted && setProgress(p), ctl.signal);
-      if (!ctl.signal.aborted) setResult({ blob, url: URL.createObjectURL(blob), name: `${baseName(name)}.${ext}` });
+      if (!ctl.signal.aborted) setResult({ blob, url: URL.createObjectURL(blob), name: `${baseName(source instanceof URL ? linkName(source) : source.name)}.${ext}` });
     } catch (e) {
       if (!ctl.signal.aborted) setError((e as Error).message);
     } finally {
@@ -58,13 +72,13 @@ export default function VideoToAudio() {
     return (
       <div className="mx-auto max-w-2xl space-y-5">
         <Card>
-          <form onSubmit={openLink} className="space-y-3">
+          <form onSubmit={submitLink} className="space-y-3">
             <Field label="Video link">
-              <input value={link} onChange={(e) => { setLink(e.target.value); setError(""); }} inputMode="url" placeholder="https://example.com/video.mp4" className={inputCls} />
+              <input value={link} onChange={(e) => { setLink(e.target.value); setError(""); }} onPaste={pasteLink} inputMode="url" placeholder="https://example.com/video.mp4" className={inputCls} />
             </Field>
             <ErrorText>{error}</ErrorText>
             <div className="flex items-center gap-4">
-              <p className="text-xs text-slate-500">Use a link that goes straight to a video file (MP4, WEBM, MOV). YouTube, Facebook and TikTok links don't work.</p>
+              <p className="text-xs text-slate-500">Paste a link that goes straight to a video file (MP4, WEBM, MOV) and it starts by itself. YouTube, Facebook and TikTok links don't work.</p>
               <button disabled={!link.trim()} className="btn-primary ml-auto shrink-0">Use link</button>
             </div>
           </form>
@@ -115,7 +129,7 @@ export default function VideoToAudio() {
         {result ? (
           <button onClick={() => downloadBlob(result.blob, result.name)} className="btn-primary ml-auto">⬇ Download audio</button>
         ) : (
-          <button onClick={run} disabled={busy} className="btn-primary ml-auto">Get audio</button>
+          <button onClick={() => run(source)} disabled={busy} className="btn-primary ml-auto">Get audio</button>
         )}
       </div>
     </Card>
