@@ -27,7 +27,7 @@ export const TOOLS: Tool[] = [
   { id: "screenshot", name: "Screenshot", desc: "Capture, select an area, add arrows and text, Ctrl+C to copy.", icon: "📸", color: "from-blue-500 to-indigo-600", category: "Screen & video", Component: lazy(() => import("./Screenshot")) },
   { id: "screen-recorder", name: "Screen recorder", desc: "Record your screen with mic and system sound. No install.", icon: "🎥", color: "from-red-500 to-pink-600", category: "Screen & video", Component: lazy(() => import("./ScreenRecorder")) },
   { id: "video-trim", name: "Video editor", desc: "Trim, split, cut, speed up and resize for Reels, TikTok and YouTube.", icon: "🎬", color: "from-purple-500 to-indigo-600", category: "Screen & video", Component: lazy(() => import("./VideoTrim")) },
-  { id: "video-to-audio", name: "Video to audio", desc: "Paste a video file link or upload a video, and download its sound as MP3.", icon: "🎵", color: "from-teal-500 to-cyan-600", category: "Screen & video", Component: lazy(() => import("./VideoToAudio")) },
+  { id: "video-to-audio", name: "Video to audio", desc: "Paste a Facebook or video file link, or upload a video, and download its sound as MP3.", icon: "🎵", color: "from-teal-500 to-cyan-600", category: "Screen & video", Component: lazy(() => import("./VideoToAudio")) },
 
   { id: "crop", name: "Crop image", desc: "Crop, rotate and flip with social media presets.", icon: "✂️", color: "from-zinc-600 to-zinc-800", category: "Edit images",
     Component: lazy(() => CropBg().then((m) => ({ default: () => <m.default tab="crop" /> }))) },

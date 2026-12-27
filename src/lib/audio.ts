@@ -9,7 +9,36 @@ export type AudioResult = { blob: Blob; ext: string };
 /** An error whose message can be shown to the visitor as it is. */
 export class UserError extends Error {}
 
-const PAGE_SITES = ["youtube.com", "youtu.be", "facebook.com", "fb.watch", "instagram.com", "tiktok.com", "twitter.com", "x.com", "vimeo.com", "dailymotion.com"];
+const PAGE_SITES = ["youtube.com", "youtu.be", "instagram.com", "tiktok.com", "twitter.com", "x.com", "vimeo.com", "dailymotion.com"];
+
+const onSite = (url: URL, sites: string[]) => {
+  const host = url.hostname.toLowerCase();
+  return sites.some((s) => host === s || host.endsWith(`.${s}`));
+};
+
+export const isFacebookLink = (url: URL) => onSite(url, ["facebook.com", "fb.watch"]);
+
+const FACEBOOK_ERRORS: Record<string, string> = {
+  private: "Facebook doesn't show this video without signing in, or its owner doesn't let other sites play it. Only public videos work here. If the video is yours, download it from Facebook and upload the file.",
+  link: "No video was found at that Facebook link. Open the video on Facebook, choose Share, then Copy link, and paste that.",
+  busy: "That's a lot of Facebook links at once. Wait a minute, then try again.",
+};
+
+/** Asks our own server (public/api/facebook.php) where the file of a public Facebook video is. */
+async function facebookFile(url: URL, signal: AbortSignal): Promise<URL> {
+  let data: { video?: string; error?: string };
+  try {
+    const link = new URL(url);
+    link.protocol = "https:";
+    const res = await fetch(new URL(`api/facebook.php?url=${encodeURIComponent(link.href)}`, document.baseURI), { signal });
+    data = await res.json();
+  } catch (e) {
+    if (signal.aborted) throw e;
+    data = {};
+  }
+  if (data.video) return new URL(data.video);
+  throw new UserError(FACEBOOK_ERRORS[data.error ?? ""] ?? "Couldn't get this video from Facebook right now. Try again later, or upload the video file.");
+}
 
 /** Checks a pasted link and returns it as a URL, or throws a UserError saying what is wrong with it. */
 export function parseVideoLink(text: string): URL {
@@ -21,13 +50,13 @@ export function parseVideoLink(text: string): URL {
     throw new UserError("That doesn't look like a link. It should look like https://example.com/video.mp4");
   }
   if (!/^https?:$/.test(url.protocol)) throw new UserError("Only http and https links work here.");
-  const host = url.hostname.toLowerCase();
-  if (PAGE_SITES.some((s) => host === s || host.endsWith(`.${s}`)))
+  if (onSite(url, PAGE_SITES))
     throw new UserError("This is a link to a page, not to a video file, and that site doesn't allow downloading from it here. If the video is yours, download it from your account there and upload the file below.");
   return url;
 }
 
 export function linkName(url: URL) {
+  if (isFacebookLink(url)) return "Facebook video";
   const last = url.pathname.split("/").filter(Boolean).pop() ?? "";
   try {
     return decodeURIComponent(last) || url.hostname;
@@ -59,6 +88,7 @@ export async function extractAudio(
   onProgress: (pct: number) => void,
   signal: AbortSignal
 ): Promise<AudioResult> {
+  if (source instanceof URL && isFacebookLink(source)) source = await facebookFile(source, signal);
   let networkFailed = false;
   const input = new Input({
     formats: ALL_FORMATS,
