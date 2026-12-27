@@ -123,8 +123,8 @@ export const PAGES: Record<string, PageInfo> = {
     slug: "merge-pdf",
     title: "Merge PDF Files Online Free",
     description: "Join several PDF files into one, in any order. Free PDF merger with no sign-up and no watermark. Your files are not uploaded.",
-    steps: ["Add the PDFs you want to join.", "Use the arrows to set the order.", "Merge, then download one PDF."],
-    faq: [["Is there a size limit?", "Each PDF can be up to 200 MB."], LOCAL, FREE],
+    steps: ["Add the PDFs you want to join.", "Use the arrows to set the order.", "Merge, then download in high, medium or low quality."],
+    faq: [["Which quality should I choose?", "High keeps the original quality and is best for printing. Medium and Low make the pictures inside the PDF smaller, so the file is easier to send. Typed text stays sharp in all three, but text in scanned pages is a picture, so it gets softer."], ["Is there a size limit?", "Each PDF can be up to 200 MB."], LOCAL, FREE],
   },
   "pdf-split": {
     slug: "split-pdf",

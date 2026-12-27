@@ -10,7 +10,7 @@ Live: https://tools.pixenor.com/ (GitHub Pages copy: https://pixenor.github.io/p
 | Screen & video | Screenshot, Screen recorder, Video editor, Video to audio (MP3, WAV or original) |
 | Edit images | Crop, Collage maker, Meme maker |
 | Optimise images | Compress, Resize, Convert (PNG/JPG/WEBP/AVIF), batch + ZIP download |
-| PDF tools | Merge, Split, Compress, Image to PDF |
+| PDF tools | Merge (download in high, medium or low quality), Split, Compress, Image to PDF |
 
 Each tool has its own page, e.g. `/compress-image/`, `/merge-pdf/`, `/image-upscaler/`. Older links such as `/#compress` still open.
 
