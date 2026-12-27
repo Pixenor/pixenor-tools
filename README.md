@@ -15,8 +15,9 @@ Live: https://pixenor.github.io/pixenor-tools/
 Each tool has its own link, e.g. `/#compress`, `/#pdf-merge`, `/#upscale`.
 
 **Video to audio** takes an uploaded file or a direct link to a video file (`https://…/clip.mp4`). The browser reads the
-link itself, so the site hosting the file must allow it (CORS). Links to YouTube, Facebook, TikTok and similar pages are not
-supported.
+link itself, so the site hosting the file must allow it (CORS). Links to YouTube, TikTok and similar pages are not
+supported. For a public Facebook video, `public/api/facebook.php` looks up the file through Facebook's embed player, signed
+out, and the browser reads it from Facebook. That needs PHP, so it works on tools.pixenor.com but not on GitHub Pages.
 
 **Dark mode** follows the device until the visitor uses the header toggle. Colours come from tokens in `src/index.css`:
 use `bg-surface` for cards (not `bg-white`), the `slate` scale for text and borders, and `bg-ink` for panels that stay dark.

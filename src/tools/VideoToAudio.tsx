@@ -74,11 +74,11 @@ export default function VideoToAudio() {
         <Card>
           <form onSubmit={submitLink} className="space-y-3">
             <Field label="Video link">
-              <input value={link} onChange={(e) => { setLink(e.target.value); setError(""); }} onPaste={pasteLink} inputMode="url" placeholder="https://example.com/video.mp4" className={inputCls} />
+              <input value={link} onChange={(e) => { setLink(e.target.value); setError(""); }} onPaste={pasteLink} inputMode="url" placeholder="Paste a video link" className={inputCls} />
             </Field>
             <ErrorText>{error}</ErrorText>
             <div className="flex items-center gap-4">
-              <p className="text-xs text-slate-500">Paste a link that goes straight to a video file (MP4, WEBM, MOV) and it starts by itself. YouTube, Facebook and TikTok links don't work.</p>
+              <p className="text-xs text-slate-500">Paste a link to a public Facebook video, or straight to a video file (MP4, WEBM, MOV), and it starts by itself. YouTube and TikTok links don't work.</p>
               <button disabled={!link.trim()} className="btn-primary ml-auto shrink-0">Use link</button>
             </div>
           </form>
