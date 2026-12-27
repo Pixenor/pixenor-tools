@@ -39,7 +39,7 @@ export default function Dropzone({ onFiles, multiple, accept = "image", maxMB = 
       onPaste={(e) => handle(e.clipboardData.files)}
       tabIndex={0}
       className={`cursor-pointer rounded-3xl border-2 border-dashed text-center transition ${compact ? "p-5" : "p-12"} ${
-        over ? "border-indigo-500 bg-indigo-50" : "border-slate-300 bg-white hover:border-indigo-400"
+        over ? "border-indigo-500 bg-indigo-50" : "border-slate-300 bg-surface hover:border-indigo-400"
       }`}
     >
       <input
@@ -57,7 +57,7 @@ export default function Dropzone({ onFiles, multiple, accept = "image", maxMB = 
         {title ?? (multiple ? `Add ${accept === "pdf" ? "PDFs" : "images"}` : `Upload ${noun}`)}
       </p>
       <p className="mt-1 text-sm text-slate-500">Drag & drop, click, or paste · {label} up to {maxMB} MB</p>
-      {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+      {error && <p className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
 }

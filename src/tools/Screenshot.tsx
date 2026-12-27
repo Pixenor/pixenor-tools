@@ -124,7 +124,7 @@ export default function Screenshot() {
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card className="flex min-h-[420px] items-center justify-center bg-slate-100">
           {count > 0 ? (
-            <span className="text-7xl font-extrabold text-indigo-600">{count}</span>
+            <span className="text-7xl font-extrabold text-indigo-600 dark:text-indigo-400">{count}</span>
           ) : result ? (
             <img src={result.url} alt="Screenshot" className="max-h-[70vh] max-w-full rounded-lg shadow" />
           ) : (
@@ -181,7 +181,7 @@ export default function Screenshot() {
           {region && barPos && (
             <div className="fixed z-10 flex flex-wrap items-center gap-2" style={barPos}>
               <AnnotateToolbar dark tool={tool} setTool={setTool} color={color} setColor={setColor} size={size} setSize={setSize} onUndo={() => setShapes((s) => s.slice(0, -1))} canUndo={shapes.length > 0} />
-              <div className="flex gap-1 rounded-xl bg-slate-900/95 p-1.5 shadow-xl ring-1 ring-white/10">
+              <div className="flex gap-1 rounded-xl bg-ink/95 p-1.5 shadow-xl ring-1 ring-white/10">
                 <button onClick={() => setTool("select")} title="Select a new area" className={`h-9 rounded-lg px-2.5 text-sm font-semibold ${tool === "select" ? "bg-indigo-600 text-white" : "text-white hover:bg-white/15"}`}>⬚</button>
                 <button onClick={copy} title="Copy (Ctrl+C)" className="h-9 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-500">📋 Copy</button>
                 <button onClick={save} title="Save (Ctrl+S)" className="h-9 rounded-lg px-3 text-sm font-semibold text-white hover:bg-white/15">⬇ Save</button>

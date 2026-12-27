@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { CATEGORIES, TOOLS, type Tool } from "./tools/registry";
+import { useTheme } from "./lib/theme";
 
 function useHash() {
   const [hash, setHash] = useState(() => location.hash.slice(1));
@@ -16,7 +17,7 @@ function useHash() {
 
 function ToolCard({ t }: { t: Tool }) {
   return (
-    <a href={`#${t.id}`} className="group flex gap-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
+    <a href={`#${t.id}`} className="group flex gap-4 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
       <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${t.color} text-2xl shadow-sm`}>{t.icon}</div>
       <div className="min-w-0">
         <h3 className="flex items-center gap-2 font-semibold group-hover:text-indigo-700">
@@ -42,23 +43,23 @@ function Dashboard() {
         <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">{TOOLS.length} free tools · No sign-up · Private</span>
         <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-6xl">
           Every image, video & PDF tool{" "}
-          <span className="bg-gradient-to-r from-indigo-600 to-pink-500 bg-clip-text text-transparent">in one place</span>
+          <span className="bg-gradient-to-r from-indigo-600 to-pink-500 dark:from-indigo-400 bg-clip-text text-transparent">in one place</span>
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-          Remove backgrounds, record your screen, trim videos, compress, convert and edit PDFs. Everything runs in your browser, so your files never leave your device.
+          Remove backgrounds, record your screen, trim videos, save their audio, compress, convert and edit PDFs. Everything runs in your browser, so your files never leave your device.
         </p>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search tools… e.g. compress, pdf, blur"
-          className="mx-auto mt-8 block w-full max-w-xl rounded-2xl bg-white px-5 py-3.5 text-base shadow-sm ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="mx-auto mt-8 block w-full max-w-xl rounded-2xl bg-surface px-5 py-3.5 text-base shadow-sm ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <div className="mb-6 flex flex-wrap justify-center gap-2">
           {["All", ...CATEGORIES].map((c) => (
-            <button key={c} onClick={() => setCat(c)} className={`rounded-full px-4 py-2 text-sm font-semibold ${cat === c ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"}`}>
+            <button key={c} onClick={() => setCat(c)} className={`rounded-full px-4 py-2 text-sm font-semibold ${cat === c ? "bg-slate-900 text-surface" : "bg-surface text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"}`}>
               {c}
             </button>
           ))}
@@ -104,6 +105,7 @@ function ToolPage({ tool }: { tool: Tool }) {
 
 export default function App() {
   const hash = useHash();
+  const { dark, toggle } = useTheme();
   const tool = TOOLS.find((t) => t.id === hash);
   useEffect(() => {
     document.title = tool ? `${tool.name} · Pixenor Tools` : "Pixenor Tools · Free image & PDF tools";
@@ -111,10 +113,10 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/80 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-surface/80 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3">
           <a href="#" className="flex items-center gap-2 font-bold">
-            <img src="./logo.svg" alt="" className="h-8 w-8" /> Pixenor <span className="text-indigo-600">Tools</span>
+            <img src="./logo.svg" alt="" className="h-8 w-8" /> Pixenor <span className="text-indigo-600 dark:text-indigo-400">Tools</span>
           </a>
           <div className="ml-auto hidden gap-6 text-sm font-medium text-slate-600 md:flex">
             <a href="#remove-bg" className="hover:text-slate-900">Remove BG</a>
@@ -122,7 +124,17 @@ export default function App() {
             <a href="#compress" className="hover:text-slate-900">Compress</a>
             <a href="#pdf-merge" className="hover:text-slate-900">PDF</a>
           </div>
-          <a href="#" className="btn-primary ml-auto md:ml-0">All tools</a>
+          <div className="ml-auto flex items-center gap-2 md:ml-0">
+            <button
+              onClick={toggle}
+              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+              title={dark ? "Light mode" : "Dark mode"}
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-lg ring-1 ring-slate-200 transition hover:bg-slate-100"
+            >
+              {dark ? "☀️" : "🌙"}
+            </button>
+            <a href="#" className="btn-primary">All tools</a>
+          </div>
         </nav>
       </header>
       <main className="flex-1">{tool ? <ToolPage tool={tool} /> : <Dashboard />}</main>

@@ -111,14 +111,14 @@ export default function ImageBatch({ mode }: { mode: BatchMode }) {
                     <>
                       {" → "}
                       <span className="font-semibold text-slate-800">{it.out.w}×{it.out.h} · {formatBytes(it.out.blob.size)}</span>
-                      <span className={`ml-2 font-semibold ${it.out.blob.size <= it.file.size ? "text-emerald-600" : "text-amber-600"}`}>
+                      <span className={`ml-2 font-semibold ${it.out.blob.size <= it.file.size ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
                         {it.out.blob.size <= it.file.size ? "−" : "+"}
                         {Math.abs(Math.round((1 - it.out.blob.size / it.file.size) * 100))}%
                       </span>
                     </>
                   )}
                 </p>
-                {it.error && <p className="text-red-600">{it.error}</p>}
+                {it.error && <p className="text-red-600 dark:text-red-400">{it.error}</p>}
               </div>
               {it.out && <button onClick={() => downloadBlob(it.out!.blob, outName(it))} className="btn-secondary">⬇</button>}
               <button onClick={() => setItems((s) => s.filter((_, i) => i !== idx))} className="px-2 text-slate-400 hover:text-red-600" title="Remove">✕</button>

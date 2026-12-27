@@ -1,5 +1,39 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* surface: cards and header. ink: panels that stay dark in both themes (video editor, recorder…). */
+@theme {
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-ink-soft: #1e293b;
+}
+
+/* Dark theme: flip the neutral scale and the pale tints, so tools don't need their own dark: classes. */
+.dark {
+  color-scheme: dark;
+  --color-surface: #131c2e;
+  --color-slate-50: #0b1120;
+  --color-slate-100: #1e293b;
+  --color-slate-200: #2b3a52;
+  --color-slate-300: #475569;
+  --color-slate-400: #7c8ba1;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #b3c0d1;
+  --color-slate-700: #d3dce8;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+  --color-indigo-50: #1b2145;
+  --color-indigo-100: #272e63;
+  --color-indigo-700: #a5b4fc;
+  --color-emerald-50: #0c2f2a;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-amber-50: #362611;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+}
+
 .checkerboard {
   background-color: #fff;
   background-image:
@@ -16,6 +50,6 @@
     @apply rounded-xl bg-gradient-to-r from-indigo-600 to-pink-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-secondary {
-    @apply rounded-xl bg-white px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-100 disabled:opacity-50;
+    @apply rounded-xl bg-surface px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-100 disabled:opacity-50;
   }
 }

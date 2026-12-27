@@ -28,7 +28,7 @@ export default function AnnotateToolbar({ tool, setTool, color, setColor, size, 
       active ? "bg-indigo-600 text-white" : dark ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"
     }`;
   return (
-    <div className={`flex flex-wrap items-center gap-1 rounded-xl p-1.5 ${dark ? "bg-slate-900/95 shadow-xl ring-1 ring-white/10" : "bg-white ring-1 ring-slate-200"}`}>
+    <div className={`flex flex-wrap items-center gap-1 rounded-xl p-1.5 ${dark ? "bg-ink/95 shadow-xl ring-1 ring-white/10" : "bg-surface ring-1 ring-slate-200"}`}>
       {TOOLS.map((t) => (
         <button key={t.id} type="button" title={t.label} onClick={() => setTool(t.id)} className={btn(tool === t.id)}>{t.icon}</button>
       ))}

@@ -35,7 +35,7 @@ export default function CropTool({ src, onDone }: { src: string; onDone: (b: Blo
 
   return (
     <div className="space-y-4">
-      <div className="relative h-[420px] overflow-hidden rounded-2xl bg-slate-900">
+      <div className="relative h-[420px] overflow-hidden rounded-2xl bg-ink">
         <Cropper
           image={src}
           crop={crop}
@@ -61,7 +61,7 @@ export default function CropTool({ src, onDone }: { src: string; onDone: (b: Blo
             key={r.label}
             onClick={() => setAspect(r.value)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-              aspect === r.value ? "bg-indigo-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"
+              aspect === r.value ? "bg-indigo-600 text-white" : "bg-surface text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"
             }`}
           >
             {r.label}

@@ -107,14 +107,14 @@ export default function ScreenRecorder() {
   const recording = state === "recording" || state === "paused" || state === "countdown";
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-      <Card className="relative flex min-h-[420px] items-center justify-center overflow-hidden bg-slate-900">
+      <Card className="relative flex min-h-[420px] items-center justify-center overflow-hidden !bg-ink">
         {state === "done" && result ? (
           <video src={result.url} controls className="max-h-[70vh] max-w-full rounded-lg" />
         ) : (
           <>
             <video ref={live} muted playsInline className={`max-h-[70vh] max-w-full rounded-lg ${recording ? "" : "hidden"}`} />
             {!recording && (
-              <div className="text-center text-slate-300">
+              <div className="text-center text-white/70">
                 <div className="text-5xl">🎥</div>
                 <p className="mt-3">Press <b>Start recording</b>, then pick a screen, window or tab.</p>
               </div>
