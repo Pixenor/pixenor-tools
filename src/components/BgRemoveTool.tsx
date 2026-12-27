@@ -38,7 +38,7 @@ export default function BgRemoveTool({ src, onDone }: { src: string; onDone: (b:
           </div>
         </div>
       )}
-      {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+      {error && <p className="text-sm font-medium text-red-600 dark:text-red-400">{error}</p>}
       <button onClick={run} disabled={!!status} className="btn-primary">
         {status ? "Working…" : "✨ Remove background"}
       </button>

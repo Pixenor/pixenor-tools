@@ -7,11 +7,19 @@ Live: https://pixenor.github.io/pixenor-tools/
 | Category | Tools |
 |---|---|
 | AI tools | Remove background, Image upscaler (2×/4×), Image to text (OCR, incl. Bangla), Face blur, Object eraser |
+| Screen & video | Screenshot, Screen recorder, Video editor, Video to audio (MP3, WAV or original) |
 | Edit images | Crop, Collage maker, Meme maker |
 | Optimise images | Compress, Resize, Convert (PNG/JPG/WEBP/AVIF), batch + ZIP download |
 | PDF tools | Merge, Split, Compress, Image to PDF |
 
 Each tool has its own link, e.g. `/#compress`, `/#pdf-merge`, `/#upscale`.
+
+**Video to audio** takes an uploaded file or a direct link to a video file (`https://…/clip.mp4`). The browser reads the
+link itself, so the site hosting the file must allow it (CORS). Links to YouTube, Facebook, TikTok and similar pages are not
+supported.
+
+**Dark mode** follows the device until the visitor uses the header toggle. Colours come from tokens in `src/index.css`:
+use `bg-surface` for cards (not `bg-white`), the `slate` scale for text and borders, and `bg-ink` for panels that stay dark.
 
 ## Run locally
 ```bash
@@ -31,6 +39,8 @@ Pushing to `main` deploys to GitHub Pages automatically (`.github/workflows/depl
 | Object eraser | MI-GAN (andraniksargsyan/migan) + onnxruntime-web | MIT / MIT | huggingface.co + jsdelivr |
 | AVIF encoding | @jsquash/avif | Apache-2.0 | bundled |
 | PDF | pdf-lib, pdf.js | MIT, Apache-2.0 | bundled |
+| Video to audio | Mediabunny | MPL-2.0 | bundled |
+| MP3 encoding | @mediabunny/mp3-encoder (LAME) | MPL-2.0, LAME is LGPL | bundled |
 | ZIP | JSZip | MIT (dual MIT/GPL, MIT chosen) | bundled |
 
 AI models download once on first use and are cached by the browser.

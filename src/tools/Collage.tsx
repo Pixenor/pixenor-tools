@@ -109,7 +109,7 @@ export default function Collage() {
         <Field label={`Layout (${images.length} photo${images.length > 1 ? "s" : ""})`}>
           <div className="grid grid-cols-5 gap-2">
             {LAYOUTS.map((l) => (
-              <button key={l.id} onClick={() => setLayout(l)} title={`${l.n} photos`} className={`relative aspect-square rounded-lg bg-white p-1 ring-2 ${layout.id === l.id ? "ring-indigo-600" : "ring-slate-200"}`}>
+              <button key={l.id} onClick={() => setLayout(l)} title={`${l.n} photos`} className={`relative aspect-square rounded-lg bg-surface p-1 ring-2 ${layout.id === l.id ? "ring-indigo-600" : "ring-slate-200"}`}>
                 {l.cells.map(([x, y, w, h], i) => (
                   <span key={i} className="absolute rounded-sm bg-slate-300" style={{ left: `calc(${x * 100}% + 3px)`, top: `calc(${y * 100}% + 3px)`, width: `calc(${w * 100}% - 4px)`, height: `calc(${h * 100}% - 4px)` }} />
                 ))}

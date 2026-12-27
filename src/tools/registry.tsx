@@ -27,8 +27,9 @@ export const TOOLS: Tool[] = [
   { id: "screenshot", name: "Screenshot", desc: "Capture, select an area, add arrows and text, Ctrl+C to copy.", icon: "📸", color: "from-blue-500 to-indigo-600", category: "Screen & video", Component: lazy(() => import("./Screenshot")) },
   { id: "screen-recorder", name: "Screen recorder", desc: "Record your screen with mic and system sound. No install.", icon: "🎥", color: "from-red-500 to-pink-600", category: "Screen & video", Component: lazy(() => import("./ScreenRecorder")) },
   { id: "video-trim", name: "Video editor", desc: "Trim, split, cut, speed up and resize for Reels, TikTok and YouTube.", icon: "🎬", color: "from-purple-500 to-indigo-600", category: "Screen & video", Component: lazy(() => import("./VideoTrim")) },
+  { id: "video-to-audio", name: "Video to audio", desc: "Paste a video file link or upload a video, and download its sound as MP3.", icon: "🎵", color: "from-teal-500 to-cyan-600", category: "Screen & video", Component: lazy(() => import("./VideoToAudio")) },
 
-  { id: "crop", name: "Crop image", desc: "Crop, rotate and flip with social media presets.", icon: "✂️", color: "from-slate-600 to-slate-800", category: "Edit images",
+  { id: "crop", name: "Crop image", desc: "Crop, rotate and flip with social media presets.", icon: "✂️", color: "from-zinc-600 to-zinc-800", category: "Edit images",
     Component: lazy(() => CropBg().then((m) => ({ default: () => <m.default tab="crop" /> }))) },
   { id: "collage", name: "Collage maker", desc: "Combine photos into beautiful grid layouts.", icon: "🧩", color: "from-fuchsia-500 to-pink-500", category: "Edit images", Component: lazy(() => import("./Collage")) },
   { id: "meme", name: "Meme maker", desc: "Add classic top and bottom meme text to any image.", icon: "😂", color: "from-yellow-400 to-amber-500", category: "Edit images", Component: lazy(() => import("./Meme")) },

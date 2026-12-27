@@ -355,7 +355,7 @@ export default function VideoTrim() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl overflow-hidden rounded-3xl bg-slate-900 text-white shadow-xl">
+    <div className="mx-auto max-w-4xl overflow-hidden rounded-3xl bg-ink text-white shadow-xl">
       {/* top bar */}
       <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
         <span className="min-w-0 flex-1 truncate text-sm text-white/70">🎬 {file.name}</span>
@@ -390,7 +390,7 @@ export default function VideoTrim() {
         <>
           {/* play + time */}
           <div className="flex items-center gap-3 px-4 pt-3">
-            <button onClick={togglePlay} className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-lg text-slate-900">{playing ? "⏸" : "▶"}</button>
+            <button onClick={togglePlay} className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-lg text-ink">{playing ? "⏸" : "▶"}</button>
             <span className="text-sm tabular-nums text-white/80">{fmtTime(time)} / {fmtTime(dur)}</span>
             <span className="ml-auto text-xs text-white/60">Final: <b className="text-white">{fmtTime(outLen)}</b> · {W}×{H}</span>
           </div>
@@ -399,7 +399,7 @@ export default function VideoTrim() {
           <div className="px-4 py-3">
             <div
               ref={strip}
-              className="relative h-16 cursor-pointer overflow-hidden rounded-lg bg-slate-800"
+              className="relative h-16 cursor-pointer overflow-hidden rounded-lg bg-ink-soft"
               onPointerDown={(e) => {
                 const r = strip.current!.getBoundingClientRect();
                 const t = ((e.clientX - r.left) / r.width) * dur;
@@ -422,8 +422,8 @@ export default function VideoTrim() {
                   </div>
                   {sel === s.id && (
                     <>
-                      <div onPointerDown={dragHandle(s.id, "start")} className="absolute -left-0 inset-y-0 z-20 flex w-4 cursor-ew-resize items-center justify-center rounded-l bg-amber-400 text-[10px] font-bold text-slate-900">❮</div>
-                      <div onPointerDown={dragHandle(s.id, "end")} className="absolute -right-0 inset-y-0 z-20 flex w-4 cursor-ew-resize items-center justify-center rounded-r bg-amber-400 text-[10px] font-bold text-slate-900">❯</div>
+                      <div onPointerDown={dragHandle(s.id, "start")} className="absolute -left-0 inset-y-0 z-20 flex w-4 cursor-ew-resize items-center justify-center rounded-l bg-amber-400 text-[10px] font-bold text-ink">❮</div>
+                      <div onPointerDown={dragHandle(s.id, "end")} className="absolute -right-0 inset-y-0 z-20 flex w-4 cursor-ew-resize items-center justify-center rounded-r bg-amber-400 text-[10px] font-bold text-ink">❯</div>
                     </>
                   )}
                 </div>
