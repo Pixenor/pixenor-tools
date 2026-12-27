@@ -1,23 +1,12 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { CATEGORIES, TOOLS, type Tool } from "./tools/registry";
+import { PAGES, pageTitle } from "./tools/pages";
+import { ROOT, ToolLink, useRoute } from "./lib/route";
 import { useTheme } from "./lib/theme";
-
-function useHash() {
-  const [hash, setHash] = useState(() => location.hash.slice(1));
-  useEffect(() => {
-    const on = () => {
-      setHash(location.hash.slice(1));
-      window.scrollTo(0, 0);
-    };
-    addEventListener("hashchange", on);
-    return () => removeEventListener("hashchange", on);
-  }, []);
-  return hash;
-}
 
 function ToolCard({ t }: { t: Tool }) {
   return (
-    <a href={`#${t.id}`} className="group flex gap-4 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
+    <ToolLink to={t.id} className="group flex gap-4 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
       <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${t.color} text-2xl shadow-sm`}>{t.icon}</div>
       <div className="min-w-0">
         <h3 className="flex items-center gap-2 font-semibold group-hover:text-indigo-700">
@@ -26,7 +15,7 @@ function ToolCard({ t }: { t: Tool }) {
         </h3>
         <p className="mt-0.5 text-sm text-slate-600">{t.desc}</p>
       </div>
-    </a>
+    </ToolLink>
   );
 }
 
@@ -78,11 +67,37 @@ function Dashboard() {
   );
 }
 
+function ToolHelp({ tool }: { tool: Tool }) {
+  const { steps, faq } = PAGES[tool.id];
+  return (
+    <div className="mt-14 grid gap-10 border-t border-slate-200 pt-10 md:grid-cols-2">
+      <div>
+        <h2 className="mb-4 text-lg font-bold">How it works</h2>
+        <ol className="list-decimal space-y-2 pl-5 text-slate-600">
+          {steps.map((s) => <li key={s}>{s}</li>)}
+        </ol>
+      </div>
+      <div>
+        <h2 className="mb-4 text-lg font-bold">Questions</h2>
+        <dl className="space-y-4">
+          {faq.map(([q, a]) => (
+            <div key={q}>
+              <dt className="font-semibold">{q}</dt>
+              <dd className="mt-1 text-slate-600">{a}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}
+
 function ToolPage({ tool }: { tool: Tool }) {
   const others = TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id);
+  const loading = <p className="py-20 text-center text-slate-500">Loading tool…</p>;
   return (
     <section className="mx-auto max-w-6xl px-5 py-8">
-      <a href="#" className="text-sm font-medium text-slate-500 hover:text-slate-900">← All tools</a>
+      <ToolLink className="text-sm font-medium text-slate-500 hover:text-slate-900">← All tools</ToolLink>
       <div className="mt-3 mb-6 flex items-center gap-4">
         <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tool.color} text-2xl`}>{tool.icon}</div>
         <div>
@@ -90,12 +105,15 @@ function ToolPage({ tool }: { tool: Tool }) {
           <p className="text-slate-600">{tool.desc}</p>
         </div>
       </div>
-      <Suspense fallback={<p className="py-20 text-center text-slate-500">Loading tool…</p>}>
-        <tool.Component key={tool.id} />
-      </Suspense>
+      {import.meta.env.SSR ? loading : (
+        <Suspense fallback={loading}>
+          <tool.Component key={tool.id} />
+        </Suspense>
+      )}
+      <ToolHelp tool={tool} />
       {others.length > 0 && (
         <div className="mt-14">
-          <h2 className="mb-4 text-lg font-bold">More {tool.category.toLowerCase()}</h2>
+          <h2 className="mb-4 text-lg font-bold">Related tools</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{others.map((t) => <ToolCard key={t.id} t={t} />)}</div>
         </div>
       )}
@@ -103,26 +121,27 @@ function ToolPage({ tool }: { tool: Tool }) {
   );
 }
 
-export default function App() {
-  const hash = useHash();
+/** `page` is the tool to show when pages are written at build time; in the browser the address decides. */
+export default function App({ page }: { page?: string }) {
+  const id = useRoute(page);
   const { dark, toggle } = useTheme();
-  const tool = TOOLS.find((t) => t.id === hash);
+  const tool = TOOLS.find((t) => t.id === id);
   useEffect(() => {
-    document.title = tool ? `${tool.name} · Pixenor Tools` : "Pixenor Tools · Free image & PDF tools";
+    document.title = pageTitle(tool?.id);
   }, [tool]);
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-surface/80 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3">
-          <a href="#" className="flex items-center gap-2 font-bold">
-            <img src="./logo.svg" alt="" className="h-8 w-8" /> Pixenor <span className="text-indigo-600 dark:text-indigo-400">Tools</span>
-          </a>
+          <ToolLink className="flex items-center gap-2 font-bold">
+            <img src={`${ROOT}logo.svg`} alt="" className="h-8 w-8" /> Pixenor <span className="text-indigo-600 dark:text-indigo-400">Tools</span>
+          </ToolLink>
           <div className="ml-auto hidden gap-6 text-sm font-medium text-slate-600 md:flex">
-            <a href="#remove-bg" className="hover:text-slate-900">Remove BG</a>
-            <a href="#screen-recorder" className="hover:text-slate-900">Record screen</a>
-            <a href="#compress" className="hover:text-slate-900">Compress</a>
-            <a href="#pdf-merge" className="hover:text-slate-900">PDF</a>
+            <ToolLink to="remove-bg" className="hover:text-slate-900">Remove BG</ToolLink>
+            <ToolLink to="screen-recorder" className="hover:text-slate-900">Record screen</ToolLink>
+            <ToolLink to="compress" className="hover:text-slate-900">Compress</ToolLink>
+            <ToolLink to="pdf-merge" className="hover:text-slate-900">PDF</ToolLink>
           </div>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
             <button
@@ -133,7 +152,7 @@ export default function App() {
             >
               {dark ? "☀️" : "🌙"}
             </button>
-            <a href="#" className="btn-primary">All tools</a>
+            <ToolLink className="btn-primary">All tools</ToolLink>
           </div>
         </nav>
       </header>

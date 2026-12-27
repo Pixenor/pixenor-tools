@@ -38,7 +38,7 @@ export const TOOLS: Tool[] = [
     Component: lazy(() => ImageBatch().then((m) => ({ default: () => <m.default mode="compress" /> }))) },
   { id: "resize", name: "Resize image", desc: "Change dimensions by percent or exact pixels.", icon: "📐", color: "from-cyan-500 to-sky-600", category: "Optimise images",
     Component: lazy(() => ImageBatch().then((m) => ({ default: () => <m.default mode="resize" /> }))) },
-  { id: "convert", name: "Convert format", desc: "PNG, JPG, WEBP and AVIF, in any direction.", icon: "🔁", color: "from-violet-500 to-purple-600", category: "Optimise images",
+  { id: "convert", name: "Convert image", desc: "PNG, JPG, WEBP and AVIF, in any direction.", icon: "🔁", color: "from-violet-500 to-purple-600", category: "Optimise images",
     Component: lazy(() => ImageBatch().then((m) => ({ default: () => <m.default mode="convert" /> }))) },
 
   { id: "pdf-merge", name: "Merge PDF", desc: "Join several PDFs into one, in any order.", icon: "📚", color: "from-red-500 to-rose-600", category: "PDF tools", Component: lazy(() => import("./PdfMerge")) },

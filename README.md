@@ -1,7 +1,7 @@
 # Pixenor Tools
 
 Free image and PDF tools that run entirely in the browser. React + Vite + Tailwind.
-Live: https://pixenor.github.io/pixenor-tools/
+Live: https://tools.pixenor.com/ (GitHub Pages copy: https://pixenor.github.io/pixenor-tools/)
 
 ## Tools
 | Category | Tools |
@@ -12,7 +12,11 @@ Live: https://pixenor.github.io/pixenor-tools/
 | Optimise images | Compress, Resize, Convert (PNG/JPG/WEBP/AVIF), batch + ZIP download |
 | PDF tools | Merge, Split, Compress, Image to PDF |
 
-Each tool has its own link, e.g. `/#compress`, `/#pdf-merge`, `/#upscale`.
+Each tool has its own page, e.g. `/compress-image/`, `/merge-pdf/`, `/image-upscaler/`. Older links such as `/#compress` still open.
+
+**Search engines:** `npm run build` also writes a real HTML page for every tool and `sitemap.xml` (`scripts/prerender.mjs`).
+A new tool needs an entry in `src/tools/pages.ts` with its address, title, description and help text; the build stops without one.
+The main address is tools.pixenor.com, and the GitHub Pages copy points search engines there.
 
 **Video to audio** takes an uploaded file or a direct link to a video file (`https://…/clip.mp4`). The browser reads the
 link itself, so the site hosting the file must allow it (CORS). Links to YouTube, TikTok and similar pages are not

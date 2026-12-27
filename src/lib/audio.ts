@@ -2,6 +2,7 @@ import {
   ALL_FORMATS, BlobSource, BufferTarget, canEncodeAudio, Conversion, FlacOutputFormat, Input, Mp3OutputFormat, Mp4OutputFormat,
   OggOutputFormat, Output, Quality, UnsupportedInputFormatError, UrlSource, WavOutputFormat, type ConversionAudioOptions, type OutputFormat,
 } from "mediabunny";
+import { ROOT } from "./route";
 
 export type AudioFormat = "mp3" | "wav" | "original";
 export type AudioResult = { blob: Blob; ext: string };
@@ -30,7 +31,7 @@ async function facebookFile(url: URL, signal: AbortSignal): Promise<URL> {
   try {
     const link = new URL(url);
     link.protocol = "https:";
-    const res = await fetch(new URL(`api/facebook.php?url=${encodeURIComponent(link.href)}`, document.baseURI), { signal });
+    const res = await fetch(new URL(`${ROOT}api/facebook.php?url=${encodeURIComponent(link.href)}`, location.origin), { signal });
     data = await res.json();
   } catch (e) {
     if (signal.aborted) throw e;
