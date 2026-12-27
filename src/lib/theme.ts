@@ -14,7 +14,7 @@ function saved() {
 /** Follows the device theme until the visitor picks one, then remembers the choice. */
 export function useTheme() {
   // index.html has already put the right class on <html>.
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
+  const [dark, setDark] = useState(() => !import.meta.env.SSR && document.documentElement.classList.contains("dark"));
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
