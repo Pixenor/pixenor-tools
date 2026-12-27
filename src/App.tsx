@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { CATEGORIES, TOOLS, type Tool } from "./tools/registry";
 import { PAGES, pageTitle } from "./tools/pages";
 import { ROOT, ToolLink, useRoute } from "./lib/route";
+import { countUse, countView } from "./lib/usage";
 import { useTheme } from "./lib/theme";
 
 function ToolCard({ t }: { t: Tool }) {
@@ -94,6 +95,7 @@ function ToolHelp({ tool }: { tool: Tool }) {
 
 function ToolPage({ tool }: { tool: Tool }) {
   const others = TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id);
+  const used = () => countUse(tool.id);
   const loading = <p className="py-20 text-center text-slate-500">Loading tool…</p>;
   return (
     <section className="mx-auto max-w-6xl px-5 py-8">
@@ -107,7 +109,9 @@ function ToolPage({ tool }: { tool: Tool }) {
       </div>
       {import.meta.env.SSR ? loading : (
         <Suspense fallback={loading}>
-          <tool.Component key={tool.id} />
+          <div onClickCapture={used} onChangeCapture={used} onDropCapture={used} onPasteCapture={used}>
+            <tool.Component key={tool.id} />
+          </div>
         </Suspense>
       )}
       <ToolHelp tool={tool} />
@@ -128,6 +132,7 @@ export default function App({ page }: { page?: string }) {
   const tool = TOOLS.find((t) => t.id === id);
   useEffect(() => {
     document.title = pageTitle(tool?.id);
+    countView(tool?.id);
   }, [tool]);
 
   return (
