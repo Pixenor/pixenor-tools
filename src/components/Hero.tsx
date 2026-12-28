@@ -2,12 +2,11 @@ import { Search } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { useHero, type Effect } from "../lib/hero";
 import { HeaderLink } from "../lib/route";
-import "./hero.css";
 
 /** What a reader sees as one letter, so that scripts such as Bangla are not cut in the middle of one. */
 const letters = (s: string) => (typeof Intl.Segmenter === "function" ? Array.from(new Intl.Segmenter().segment(s), (x) => x.segment) : Array.from(s));
 
-/** Each effect shows on the word what its tool does. The looks and the motion are in hero.css. */
+/** Each effect shows on the word what its tool does. The looks and the motion are in public/looks/pixenor.css. */
 const SHOW: Record<Effect, (text: string) => ReactNode> = {
   crop: (text) => <>{text}<i className="hero-crop-frame" /></>,
   blur: (text) => <>{text}<i className="hero-lens" /></>,

@@ -1,6 +1,6 @@
 import { useAdminSetting } from "./adminSetting";
 
-/** The header as edited in the admin panel at admin.pixenor.com, under Tools > Tools header. */
+/** The header as edited in the admin panel at admin.pixenor.com, under Tools > Tools logo & menu. */
 export type Header = {
   /** Null for the logo in this repository */
   logo: string | null;

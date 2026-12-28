@@ -1,0 +1,136 @@
+/* The Classic look: the first design of Pixenor Tools, with rounded cards and purple to pink buttons. */
+
+/*
+ * Colours, fonts and corners. page: behind everything. surface: cards. ink: panels that stay dark in both themes.
+ * The slate scale is for text and borders, and the indigo scale is the main colour.
+ */
+:root {
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-display: var(--font-sans);
+  --color-page: #f8fafc;
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-ink-soft: #1e293b;
+  --color-chip: #e0e7ff;
+  --color-accent: #6366f1;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-indigo-50: #eef2ff;
+  --color-indigo-100: #e0e7ff;
+  --color-indigo-300: #a5b4fc;
+  --color-indigo-400: #818cf8;
+  --color-indigo-500: #6366f1;
+  --color-indigo-600: #4f46e5;
+  --color-indigo-700: #4338ca;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+}
+
+/* Dark mode */
+.dark {
+  color-scheme: dark;
+  --color-page: #0b1120;
+  --color-chip: #272e63;
+  --color-surface: #131c2e;
+  --color-slate-50: #0b1120;
+  --color-slate-100: #1e293b;
+  --color-slate-200: #2b3a52;
+  --color-slate-300: #475569;
+  --color-slate-400: #7c8ba1;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #b3c0d1;
+  --color-slate-700: #d3dce8;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+  --color-indigo-50: #1b2145;
+  --color-indigo-100: #272e63;
+  --color-indigo-700: #a5b4fc;
+  --color-emerald-50: #0c2f2a;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-amber-50: #362611;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+}
+
+.container-x {
+  width: 100%;
+  max-width: 1152px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+.btn-primary {
+  border-radius: 12px;
+  background: linear-gradient(to right, var(--color-indigo-600), #ec4899);
+  padding: 10px 20px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+  transition: opacity 0.15s;
+}
+
+.btn-primary:hover { opacity: 0.9; }
+
+.btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.btn-secondary {
+  border: 1px solid var(--color-slate-200);
+  border-radius: 12px;
+  background: var(--color-surface);
+  padding: 7px 15px;
+  color: var(--color-slate-700);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  transition: background-color 0.15s;
+}
+
+.btn-secondary:hover { background: var(--color-slate-100); }
+.btn-secondary:disabled { opacity: 0.5; }
+
+.heading {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+/* The coloured end of the title on the home page */
+.title-end {
+  background: linear-gradient(to right, var(--color-indigo-600), #ec4899);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .title-end { background-image: linear-gradient(to right, var(--color-indigo-400), #ec4899); }
+
+/* The cards on the home page */
+.tool-card {
+  display: flex;
+  gap: 16px;
+  border-radius: var(--radius-3xl);
+  background: var(--color-surface);
+  padding: 20px;
+  box-shadow: 0 0 0 1px var(--color-slate-200), 0 1px 3px rgb(0 0 0 / 0.1);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.tool-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px var(--color-indigo-300), 0 4px 6px rgb(0 0 0 / 0.1);
+}

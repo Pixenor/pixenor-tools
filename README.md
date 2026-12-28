@@ -23,19 +23,19 @@ link itself, so the site hosting the file must allow it (CORS). Links to YouTube
 supported. For a public Facebook video, `public/api/facebook.php` looks up the file through Facebook's embed player, signed
 out, and the browser reads it from Facebook. That needs PHP, so it works on tools.pixenor.com but not on GitHub Pages.
 
-**Design** follows pixenor.com: black on white, one blue, square corners, round buttons. Colours, corners and fonts come from
-tokens in `src/index.css`: `bg-page` behind everything, `bg-surface` for cards (not `bg-white`), the `slate` scale (neutral
-grey) for text and borders, the `indigo` scale for the Pixenor blue, and `bg-ink` for panels that stay dark.
+**Themes:** there are two, chosen at admin.pixenor.com under Tools > Tools theme: Pixenor (`src/App.tsx`) and Classic, the first
+design (`src/looks/Classic.tsx`). Colours, corners, fonts, buttons and the hero of each are in one plain CSS file, `public/looks/<theme>.css`,
+which can also be edited in the admin panel. The admin panel reads those files from tools.pixenor.com, so keep their addresses, and keep
+them plain CSS without Tailwind. The script at the top of `index.html` loads the right one before the first paint; `?theme=classic` shows a
+theme without choosing it. Use tokens in the components: `bg-page` behind everything, `bg-surface` for cards (not `bg-white`), the `slate`
+scale for text and borders, the `indigo` scale for the main colour, and `bg-ink` for panels that stay dark. Check a change in both themes.
 Dark mode follows the device until the visitor uses the header switch.
-
-**Home page:** the big words in the hero each show what their tool does and link to it. The words, their effects and the text come from
-`https://pixenor.com/api/hero/?site=tools`, edited in the admin panel. Until then `src/lib/hero.ts` decides.
 
 **Fonts:** Sofia Pro and Obviously are commercial, so their files are not in this public repository. They must be in
 `fonts/` on the tools.pixenor.com server, and a deploy must not delete that folder. Without them, as on GitHub Pages, the
 site uses Figtree and Archivo.
 
-**Header:** the logo, name and menu are edited at admin.pixenor.com, under Tools > Tools header. The page reads them from
+**Header:** the logo, name and menu are edited at admin.pixenor.com, under Tools > Tools logo & menu. The page reads them from
 `https://pixenor.com/api/header/?site=tools`. Until someone edits them, `src/lib/header.ts` decides.
 
 ## Run locally
