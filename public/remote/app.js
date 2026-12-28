@@ -10,9 +10,10 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.28c';
+const APP_VERSION = '2026.12.28e';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.28e': ['The app and the PC software are now called Pixenor AutoKeys'],
   '2026.12.28c': ['The app is now always in its light colours'],
   '2026.12.28': [
     'New Keyboard design, with your shortcuts as keys',
@@ -92,6 +93,15 @@ function setLook(v, d) {
   if (document.readyState === 'complete') bar(); else window.addEventListener('load', bar);
 }
 setLook(look, dark);
+// The name of the app and of the PC software, picked there too. "AutoKeys" elsewhere means the shortcuts that people make.
+// The icon on the home screen has its own short name, because phones cut longer ones (manifest.webmanifest, index.html).
+let appName;
+function setAppName(n) {
+  appName = n || 'Pixenor AutoKeys';
+  localStorage.setItem('akName', appName);
+  document.title = appName;
+}
+setAppName(localStorage.getItem('akName'));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setLook(look, dark));
 async function loadLook() {
   try {
@@ -100,8 +110,8 @@ async function loadLook() {
     const j = await r.json();
     const v = lookOf(j.phone);
     const d = !!(j.dark && j.dark.phone);
-    if (v === look && d === dark) return;
-    const redraw = v !== look;
+    const redraw = v !== look || (j.name && j.name !== appName);
+    setAppName(j.name || appName);
     setLook(v, d);
     if (!redraw) return;
     if (S.tab === 'home' || !pc()) render(); // the other pages get the icons the next time they are drawn
@@ -182,8 +192,8 @@ const S = {
 async function where(p) {
   const r = await fetch(SERVER + '/remote/where?id=' + encodeURIComponent(p.id), { cache: 'no-store', signal: timeout(10000) });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 404) throw Object.assign(new Error('This PC is not connected. Turn on Settings > Phone app in AutoKeys.'), { off: true });
-  if (!j.ok) throw new Error(j.error || 'Could not reach the AutoKeys server');
+  if (r.status === 404) throw Object.assign(new Error(`This PC is not connected. Turn on Settings > Phone app in ${appName}.`), { off: true });
+  if (!j.ok) throw new Error(j.error || `Could not reach the ${appName} server`);
   if (j.name) p.name = j.name;
   if (j.off || !j.url) throw Object.assign(new Error('The phone app is turned off on this PC.'), { off: true });
   return j;
@@ -345,10 +355,10 @@ function tabView() {
 function pairView() {
   return `<div class="pair">
     <img class="logo" src="icon-192.png" alt="" />
-    <h1>AutoKeys Remote</h1>
+    <h1>${esc(appName)}</h1>
     <p class="muted">Use your PC from this phone: tasks, files, mouse and media keys, live screen and the Assistant.</p>
     <ol>
-      <li>On your PC, open <b>AutoKeys &gt; Settings &gt; Phone app</b> and press <b>Turn on</b>.</li>
+      <li>On your PC, open <b>${esc(appName)} &gt; Settings &gt; Phone app</b> and press <b>Turn on</b>.</li>
       <li>Scan the QR code with this phone's camera, <b>or</b> press <b>Get a code</b> there and type it here:</li>
     </ol>
     <input class="field code" id="pairCode" maxlength="9" placeholder="ABCD 1234" autocomplete="off" autocapitalize="characters" spellcheck="false" />
@@ -360,7 +370,7 @@ function pairView() {
 }
 function installHint() {
   if (standalone()) return '';
-  if (installEvt) return `<div class="install"><b>Install the app</b><p class="muted small">Add AutoKeys to your home screen so it opens like an app.</p><button class="btn block" data-act="install">Install</button></div>`;
+  if (installEvt) return `<div class="install"><b>Install the app</b><p class="muted small">Add ${esc(appName)} to your home screen so it opens like an app.</p><button class="btn block" data-act="install">Install</button></div>`;
   if (isIos()) return `<div class="install"><b>Install on iPhone</b><p class="muted small">In Safari, tap Share <b>⬆︎</b> then <b>Add to Home Screen</b>. Open the app from the home screen and connect again with a code (iPhone keeps the app separate from Safari).</p></div>`;
   return `<div class="install"><b>Install the app</b><p class="muted small">In the browser menu (⋮), tap <b>Install app</b> or <b>Add to Home screen</b>.</p></div>`;
 }
@@ -442,7 +452,7 @@ function folderSheet(it) {
 // New folder / delete need AutoKeys 2.29 on the PC (older ones answer 404).
 async function fsCall(body) {
   try { return await api('fs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) {
-    toast(/404|^Not found$/.test(e.message) ? 'Update AutoKeys on the PC (2.29 or newer) to do this' : e.message, true); return null;
+    toast(/404|^Not found$/.test(e.message) ? `Update ${appName} on the PC (2.29 or newer) to do this` : e.message, true); return null;
   }
 }
 async function newFolder() {
@@ -577,7 +587,7 @@ async function soundLoop() {
     } catch (e) {
       if (e.message === 'old' || ++fails > 6) {
         if (run === snd.run) { snd.on = false; const b = $('#sndBtn'); if (b) { b.innerHTML = ic('🔇'); b.classList.remove('on'); } }
-        toast(e.message === 'old' ? 'Update AutoKeys on the PC to hear its sound' : 'Could not get the PC sound', true);
+        toast(e.message === 'old' ? `Update ${appName} on the PC to hear its sound` : 'Could not get the PC sound', true);
         return;
       }
       await new Promise((z) => setTimeout(z, 1000));
@@ -722,7 +732,7 @@ function homeView() {
         <span class="ic">${ic('⚡')}</span>
         <span class="tx"><b>${esc(k.title)}</b>${k.trigger && k.trigger !== k.title ? `<span>${esc(k.trigger)}</span>` : ''}</span>
         <button class="btn sm ${S.later ? '' : 'primary'}" data-act="runKey" data-id="${esc(k.id)}">${S.later ? '⏱ ' + esc(laterText()) : '▶ Run'}</button></div>`).join('')
-      : '<div class="empty">No AutoKeys yet. Ask the Assistant to make one, or make some in AutoKeys on the PC.</div>';
+      : `<div class="empty">No AutoKeys yet. Ask the Assistant to make one, or make some in ${esc(appName)} on the PC.</div>`;
   return `<div class="seg big">
       <button class="${S.later ? '' : 'on'}" data-act="later" data-v="0">Do it now</button>
       <button class="${S.later ? 'on' : ''}" data-act="later" data-v="1">⏱ Later</button>
@@ -1138,7 +1148,7 @@ function bindMouse(box) {
   const B = ['l', 'm', 'r'];
   const held = new Set();
   let warned = false;
-  const ok = () => { if (mouseOk()) return true; if (!warned) { warned = true; toast('Update AutoKeys on the PC to 3.0.1 or newer to use your mouse on the live screen', true); } return false; };
+  const ok = () => { if (mouseOk()) return true; if (!warned) { warned = true; toast(`Update ${appName} on the PC to 3.0.1 or newer to use your mouse on the live screen`, true); } return false; };
   let moveAt = 0; let moveTimer = null; let last = null;
   const sendMove = () => { moveTimer = null; moveAt = Date.now(); if (last) input([last]); last = null; };
   box.addEventListener('pointermove', (e) => {
@@ -1239,7 +1249,7 @@ async function aiSend() {
 function moreView() {
   const others = store.pcs.map((p, i) => i === store.cur ? '' : `<button class="item" data-act="switch" data-i="${i}"><span class="ic">${ic('💻')}</span><span class="tx"><b>${esc(p.name)}</b><span>Switch to this PC</span></span></button>`).join('');
   const i = S.info;
-  return `<div class="card pc-card"><div class="grow"><b>${look === 'keys' ? '' : '💻 '}${esc(pc().name)}</b><div class="muted small">${i ? `Windows user ${esc(i.user)} · AutoKeys ${esc(i.version)}` : esc(S.error || 'Not connected')}</div></div>
+  return `<div class="card pc-card"><div class="grow"><b>${look === 'keys' ? '' : '💻 '}${esc(pc().name)}</b><div class="muted small">${i ? `Windows user ${esc(i.user)} · ${esc(appName)} ${esc(i.version)}` : esc(S.error || 'Not connected')}</div></div>
       <button class="forget-btn" data-act="forget" aria-label="Forget this PC" title="Forget this PC">${ic('🗑️')}</button></div>
     ${others ? `<h2>Other PCs</h2><div class="list">${others}</div>` : ''}
     <h2>This phone</h2>
