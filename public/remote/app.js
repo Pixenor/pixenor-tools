@@ -10,12 +10,13 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.28f';
+const APP_VERSION = '2026.12.28h';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
-  '2026.12.28f': [
+  '2026.12.28h': [
     'Locked PC: with version 3.3 on the PC you can see the Windows sign-in screen and type your password from here (turn it on once in Settings > Phone on the PC)',
   ],
+  '2026.12.28g': ['White icons in the blue bar at the bottom, and no more orange line around the keys'],
   '2026.12.28e': ['The app and the PC software are now called Pixenor AutoKeys'],
   '2026.12.28c': ['The app is now always in its light colours'],
   '2026.12.28': [
