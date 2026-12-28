@@ -1,3 +1,4 @@
+import { ArrowUp } from "lucide-react";
 import { useRef, useState } from "react";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/avif", "image/gif", "image/bmp"];
@@ -38,7 +39,7 @@ export default function Dropzone({ onFiles, multiple, accept = "image", maxMB = 
       onDrop={(e) => { e.preventDefault(); setOver(false); handle(e.dataTransfer.files); }}
       onPaste={(e) => handle(e.clipboardData.files)}
       tabIndex={0}
-      className={`cursor-pointer rounded-3xl border-2 border-dashed text-center transition ${compact ? "p-5" : "p-12"} ${
+      className={`cursor-pointer rounded-3xl border border-dashed text-center transition ${compact ? "p-5" : "p-12"} ${
         over ? "border-indigo-500 bg-indigo-50" : "border-slate-300 bg-surface hover:border-indigo-400"
       }`}
     >
@@ -51,9 +52,9 @@ export default function Dropzone({ onFiles, multiple, accept = "image", maxMB = 
         onChange={(e) => { handle(e.target.files); e.target.value = ""; }}
       />
       {!compact && (
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-pink-500 text-2xl text-white">⬆</div>
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white"><ArrowUp aria-hidden /></div>
       )}
-      <p className={`font-semibold ${compact ? "" : "text-lg"}`}>
+      <p className={`font-semibold ${compact ? "" : "text-xl"}`}>
         {title ?? (multiple ? `Add ${accept === "pdf" ? "PDFs" : "images"}` : `Upload ${noun}`)}
       </p>
       <p className="mt-1 text-sm text-slate-500">Drag & drop, click, or paste · {label} up to {maxMB} MB</p>

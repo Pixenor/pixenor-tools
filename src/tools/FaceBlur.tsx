@@ -173,10 +173,10 @@ export default function FaceBlur() {
           />
           <svg viewBox={`0 0 ${src.width} ${src.height}`} className="pointer-events-none absolute inset-0 h-full w-full">
             {boxes.map((b, i) => (
-              <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={8} fill="transparent" stroke={b.on ? "#6366f1" : "#f43f5e"} strokeDasharray={b.on ? "" : "8 6"} strokeWidth={Math.max(2, src.width / 400)}
+              <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={8} fill="transparent" stroke={b.on ? "#2f80ff" : "#f43f5e"} strokeDasharray={b.on ? "" : "8 6"} strokeWidth={Math.max(2, src.width / 400)}
                 className="pointer-events-auto cursor-pointer" onClick={() => setBoxes((s) => s.map((x, k) => (k === i ? { ...x, on: !x.on } : x)))} />
             ))}
-            {drag && <rect x={Math.min(drag.x0, drag.x)} y={Math.min(drag.y0, drag.y)} width={Math.abs(drag.x - drag.x0)} height={Math.abs(drag.y - drag.y0)} fill="rgba(99,102,241,.2)" stroke="#6366f1" strokeWidth={2} />}
+            {drag && <rect x={Math.min(drag.x0, drag.x)} y={Math.min(drag.y0, drag.y)} width={Math.abs(drag.x - drag.x0)} height={Math.abs(drag.y - drag.y0)} fill="rgba(99,102,241,.2)" stroke="#2f80ff" strokeWidth={2} />}
           </svg>
         </div>
         <p className="mt-3 text-center text-xs text-slate-500">Click a box to turn blur off/on. Drag on the image to add your own area.</p>

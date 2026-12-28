@@ -32,7 +32,7 @@ export default function Editor({ file, initialTab, onClose }: { file: File; init
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-      <div className="rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-slate-200">
+      <div className="rounded-3xl bg-surface p-5 ring-1 ring-slate-200">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {(["crop", "bg", "draw"] as Tab[]).map((t) => (
             <button
@@ -55,7 +55,7 @@ export default function Editor({ file, initialTab, onClose }: { file: File; init
         )}
       </div>
 
-      <aside className="space-y-5 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-slate-200">
+      <aside className="space-y-5 rounded-3xl bg-surface p-5 ring-1 ring-slate-200">
         <div>
           <h3 className="mb-2 text-sm font-semibold">Preview</h3>
           <div className="checkerboard flex aspect-square items-center justify-center overflow-hidden rounded-xl ring-1 ring-slate-200" style={bg ? { background: bg } : undefined}>

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</div>;
+  return <div className={`rounded-3xl bg-surface p-5 ring-1 ring-slate-200 ${className}`}>{children}</div>;
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {

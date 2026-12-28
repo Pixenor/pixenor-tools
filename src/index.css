@@ -1,31 +1,81 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/figtree";
+
+/*
+ * The fonts of pixenor.com. They are commercial, so the files are not in this public repository: they sit only on the
+ * server, in tools.pixenor.com/fonts/. Without them (GitHub Pages, local) the free Figtree and Archivo are used.
+ */
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_Light.woff2") format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_Bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+@font-face { font-family: "Obviously"; src: url("https://tools.pixenor.com/fonts/ObviouslyDemo_WideBold.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* surface: cards and header. ink: panels that stay dark in both themes (video editor, recorder…). */
+/*
+ * The look of pixenor.com: black on white, one blue, square corners, round buttons.
+ * page: behind everything. surface: cards. ink: panels that stay dark in both themes (footer, video editor, recorder…).
+ * The slate scale is neutral grey and the indigo scale is the Pixenor blue, so tools use the usual class names.
+ */
 @theme {
+  --font-sans: "Sofia Pro", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Obviously", "Archivo Variable", "Sofia Pro", sans-serif;
+  --color-page: #ffffff;
   --color-surface: #ffffff;
-  --color-ink: #0f172a;
-  --color-ink-soft: #1e293b;
+  --color-ink: #141414;
+  --color-ink-soft: #262626;
+  --color-chip: #e6e7eb;
+  --color-accent: #5b9bff;
+  --color-slate-50: #f7f7f7;
+  --color-slate-100: #f2f2f2;
+  --color-slate-200: #d6d6d6;
+  --color-slate-300: #bdbdbd;
+  --color-slate-400: #8a8a8a;
+  --color-slate-500: #666666;
+  --color-slate-600: #555555;
+  --color-slate-700: #333333;
+  --color-slate-800: #262626;
+  --color-slate-900: #1a1a1a;
+  --color-indigo-50: #eff5fd;
+  --color-indigo-100: #dceaff;
+  --color-indigo-300: #9cc3ff;
+  --color-indigo-400: #75acfc;
+  --color-indigo-500: #5b9bff;
+  --color-indigo-600: #2f80ff;
+  --color-indigo-700: #1e63c7;
+  --radius-lg: 4px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --animate-float: float 5s ease-in-out infinite;
+
+  @keyframes float {
+    50% { transform: translateY(-10px); }
+  }
 }
 
 /* Dark theme: flip the neutral scale and the pale tints, so tools don't need their own dark: classes. */
 .dark {
   color-scheme: dark;
-  --color-surface: #131c2e;
-  --color-slate-50: #0b1120;
-  --color-slate-100: #1e293b;
-  --color-slate-200: #2b3a52;
-  --color-slate-300: #475569;
-  --color-slate-400: #7c8ba1;
-  --color-slate-500: #94a3b8;
-  --color-slate-600: #b3c0d1;
-  --color-slate-700: #d3dce8;
-  --color-slate-800: #e2e8f0;
-  --color-slate-900: #f1f5f9;
-  --color-indigo-50: #1b2145;
-  --color-indigo-100: #272e63;
-  --color-indigo-700: #a5b4fc;
+  --color-page: #000000;
+  --color-surface: #111111;
+  --color-chip: #2a2a2a;
+  --color-slate-50: #1a1a1a;
+  --color-slate-100: #1f1f1f;
+  --color-slate-200: #333333;
+  --color-slate-300: #4d4d4d;
+  --color-slate-400: #808080;
+  --color-slate-500: #999999;
+  --color-slate-600: #a3a3a3;
+  --color-slate-700: #d4d4d4;
+  --color-slate-800: #e5e5e5;
+  --color-slate-900: #ffffff;
+  --color-indigo-50: #0d1420;
+  --color-indigo-100: #16294a;
+  --color-indigo-700: #8fbcf5;
   --color-emerald-50: #0c2f2a;
   --color-emerald-700: #6ee7b7;
   --color-emerald-800: #a7f3d0;
@@ -53,10 +103,37 @@
 }
 
 @layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-[1172px] px-5 md:px-[50px];
+  }
   .btn-primary {
-    @apply rounded-xl bg-gradient-to-r from-indigo-600 to-pink-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply rounded-full bg-indigo-600 px-6 py-2.5 text-[15px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-secondary {
-    @apply rounded-xl bg-surface px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-100 disabled:opacity-50;
+    @apply rounded-full border border-accent px-5 py-2 text-[15px] text-slate-900 transition hover:bg-accent/10 disabled:opacity-50;
+  }
+  /* Page headings, as in the pixenor.com hero */
+  .heading {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+  }
+  .heading-mark {
+    @apply mt-[0.1em] inline-block -rotate-2 bg-[#6aa6ff] px-[0.14em] pt-[0.06em] pb-[0.16em] whitespace-nowrap text-white;
+  }
+  .sticker {
+    @apply absolute hidden h-[31px] items-center rounded-[5px] border px-5 text-lg leading-none font-semibold motion-safe:animate-float lg:flex;
+    box-shadow: 0 3px 0 rgb(0 0 0 / 0.12), 0 6px 14px rgb(0 0 0 / 0.08);
+  }
+  .hero-frame {
+    --cut: min(12vw, 150px);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+  }
+  .hero-grid {
+    background-image: linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px);
+    background-size: 116px 116px;
+    transform: rotateX(74deg);
   }
 }
