@@ -55,7 +55,7 @@ function head(id?: string) {
 
 /** Every page to write at build time. `slug` is "" for the home page. */
 export const pages = () =>
-  [undefined, ...TOOLS.map((t) => t.id)].map((id) => {
+  [undefined, ...TOOLS.map((t) => t.id), "licences"].map((id) => {
     if (id && !PAGES[id]) throw new Error(`src/tools/pages.ts has no entry for the tool "${id}"`);
     return { slug: id ? PAGES[id].slug : "", head: head(id), body: renderToString(<App page={id} />) };
   });

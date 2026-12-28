@@ -50,11 +50,6 @@
   --radius-xl: 0px;
   --radius-2xl: 0px;
   --radius-3xl: 0px;
-  --animate-float: float 5s ease-in-out infinite;
-
-  @keyframes float {
-    50% { transform: translateY(-10px); }
-  }
 }
 
 /* Dark theme: flip the neutral scale and the pale tints, so tools don't need their own dark: classes. */
@@ -112,28 +107,12 @@
   .btn-secondary {
     @apply rounded-full border border-accent px-5 py-2 text-[15px] text-slate-900 transition hover:bg-accent/10 disabled:opacity-50;
   }
-  /* Page headings, as in the pixenor.com hero */
+  /* The wide display type of pixenor.com */
   .heading {
     font-family: var(--font-display);
     font-stretch: 125%;
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.05em;
-  }
-  .heading-mark {
-    @apply mt-[0.1em] inline-block -rotate-2 bg-[#6aa6ff] px-[0.14em] pt-[0.06em] pb-[0.16em] whitespace-nowrap text-white;
-  }
-  .sticker {
-    @apply absolute hidden h-[31px] items-center rounded-[5px] border px-5 text-lg leading-none font-semibold motion-safe:animate-float lg:flex;
-    box-shadow: 0 3px 0 rgb(0 0 0 / 0.12), 0 6px 14px rgb(0 0 0 / 0.08);
-  }
-  .hero-frame {
-    --cut: min(12vw, 150px);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
-  }
-  .hero-grid {
-    background-image: linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px);
-    background-size: 116px 116px;
-    transform: rotateX(74deg);
   }
 }

@@ -14,6 +14,14 @@ const LOCAL: [string, string] = ["Are my files uploaded?", "No. The work happens
 const FREE: [string, string] = ["Is it free?", "Yes. There is no sign-up and no watermark."];
 
 export const PAGES: Record<string, PageInfo> = {
+  // Not a tool: src/components/Licences.tsx
+  licences: {
+    slug: "licences",
+    title: "Licences",
+    description: "The open source projects behind Pixenor Tools, their licences, and the source code of the site.",
+    steps: [],
+    faq: [],
+  },
   "remove-bg": {
     slug: "remove-background",
     title: "Remove Background from Image Free",

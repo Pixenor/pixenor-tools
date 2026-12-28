@@ -1,5 +1,7 @@
-import { Moon, Plus, Search, Sun } from "lucide-react";
+import { Moon, Plus, Sun } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import Hero from "./components/Hero";
+import Licences from "./components/Licences";
 import { CATEGORIES, TOOLS, type Tool } from "./tools/registry";
 import { PAGES, pageTitle } from "./tools/pages";
 import { HeaderLink, ROOT, ToolLink, useRoute } from "./lib/route";
@@ -34,13 +36,6 @@ function ToolGrid({ tools }: { tools: Tool[] }) {
   );
 }
 
-const STICKERS = [
-  { text: "images", at: "left-[5%] top-[30%] -rotate-9", look: "bg-[#dcf59a] text-[#4d7c0f] border-[#b5d96a]", delay: "0s" },
-  { text: "video", at: "right-[4%] top-[46%] -rotate-20", look: "bg-[#bfdcff] text-[#1e63c7] border-[#8fbcf5]", delay: "0.8s" },
-  { text: "ai", at: "left-[9%] bottom-[16%] rotate-7", look: "bg-[#c4f2cf] text-[#1f7a3d] border-[#8fd9a3]", delay: "1.6s" },
-  { text: "pdf", at: "right-[15%] bottom-[12%] rotate-4", look: "bg-[#ffd98a] text-[#b45309] border-[#f2bb52]", delay: "2.4s" },
-];
-
 function Dashboard() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("All");
@@ -50,40 +45,7 @@ function Dashboard() {
   );
   return (
     <>
-      <section className="relative mx-auto max-w-[97%]">
-        <div className="hero-frame relative overflow-hidden border border-slate-200 px-5 pt-24 pb-20 text-center md:pt-28 md:pb-28">
-          <div aria-hidden className="pointer-events-none absolute inset-0 opacity-15 [perspective:200px] [mask-image:linear-gradient(transparent,black)]">
-            <div className="hero-grid absolute inset-0" />
-          </div>
-          <div aria-hidden className="absolute top-7 left-7 flex gap-2.5">
-            {[0, 1, 2].map((i) => <span key={i} className="h-4 w-4 rounded-full border border-slate-400" />)}
-          </div>
-          <div className="relative">
-            <h1 className="heading mx-auto max-w-[820px] text-[34px] sm:text-5xl md:text-6xl">
-              Every image, video and PDF tool <span className="heading-mark">in one place</span>
-            </h1>
-            <p className="mx-auto mt-7 max-w-[600px] leading-relaxed font-light text-slate-600 md:text-xl md:leading-relaxed">
-              {TOOLS.length} free tools with no sign-up. Everything runs in your browser, so your files never leave your device.
-            </p>
-            <label className="mx-auto mt-8 flex h-[54px] w-full max-w-[520px] items-center gap-3 rounded-full border border-accent bg-page p-[4px] focus-within:ring-2 focus-within:ring-accent/40">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white"><Search className="h-5 w-5" aria-hidden /></span>
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                aria-label="Search tools"
-                placeholder="Search tools, e.g. compress, pdf, blur"
-                className="w-full min-w-0 bg-transparent pr-5 text-base outline-none placeholder:text-slate-500"
-              />
-            </label>
-          </div>
-          {STICKERS.map((s) => <span key={s.text} aria-hidden className={`sticker ${s.at} ${s.look}`} style={{ animationDelay: s.delay }}>{s.text}</span>)}
-        </div>
-        {/* The line along the cut corner, which clip-path takes away */}
-        <svg aria-hidden className="pointer-events-none absolute right-0 bottom-0 h-[min(12vw,150px)] w-[min(12vw,150px)] text-slate-200" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <line x1="100" y1="0" x2="0" y2="100" stroke="currentColor" vectorEffect="non-scaling-stroke" />
-        </svg>
-      </section>
+      <Hero count={TOOLS.length} query={q} onQuery={setQ} />
 
       <section className="container-x pt-16 pb-10">
         <div className="mb-12 flex flex-wrap gap-x-6 gap-y-3 md:gap-x-0">
@@ -207,12 +169,12 @@ function Header({ tool }: { tool?: Tool }) {
           )}
           {name && <span>{name}</span>}
         </ToolLink>
-        <div className="hidden items-center gap-x-5 md:flex lg:gap-x-8">
+        <div className="hidden items-center gap-x-8 lg:flex">
           {menu.filter((m) => !m.button).map((m, i) => <HeaderLink key={i} {...link(m.href)} className={linkCls}>{m.label}</HeaderLink>)}
           <ThemeSwitch />
           {menu.filter((m) => m.button).map((m, i) => <HeaderLink key={i} {...link(m.href)} className={buttonCls}>{m.label}</HeaderLink>)}
         </div>
-        <div className="flex items-center gap-3 md:hidden">
+        <div className="flex items-center gap-3 lg:hidden">
           <ThemeSwitch />
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Toggle menu" className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full border border-slate-200">
             <span className={`h-0.5 w-5 bg-slate-900 transition-transform ${open ? "translate-y-1 rotate-45" : ""}`} />
@@ -221,7 +183,7 @@ function Header({ tool }: { tool?: Tool }) {
         </div>
       </nav>
       {open && (
-        <div className="absolute inset-x-0 top-full flex flex-col items-start gap-5 border-y border-slate-200 bg-page px-5 py-6 text-lg md:hidden">
+        <div className="absolute inset-x-0 top-full flex flex-col items-start gap-5 border-y border-slate-200 bg-page px-5 py-6 text-lg lg:hidden">
           {menu.map((m, i) => <HeaderLink key={i} {...link(m.href)} className={m.button ? buttonCls : linkCls}>{m.label}</HeaderLink>)}
         </div>
       )}
@@ -229,19 +191,19 @@ function Header({ tool }: { tool?: Tool }) {
   );
 }
 
-/** `page` is the tool to show when pages are written at build time; in the browser the address decides. */
+/** `page` is the page to show when pages are written at build time; in the browser the address decides. */
 export default function App({ page }: { page?: string }) {
   const id = useRoute(page);
   const tool = TOOLS.find((t) => t.id === id);
   useEffect(() => {
-    document.title = pageTitle(tool?.id);
-    countView(tool?.id);
-  }, [tool]);
+    document.title = pageTitle(id);
+    if (id !== "licences") countView(tool?.id);
+  }, [id, tool]);
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header tool={tool} />
-      <main className="flex-1">{tool ? <ToolPage tool={tool} /> : <Dashboard />}</main>
+      <main className="flex-1">{tool ? <ToolPage tool={tool} /> : id === "licences" ? <Licences /> : <Dashboard />}</main>
       <footer className="bg-ink text-white">
         <div className="container-x py-14">
           <p className="max-w-[560px] text-2xl leading-snug md:text-[28px]">Your files stay on your device. Every tool runs in your browser.</p>
@@ -249,7 +211,7 @@ export default function App({ page }: { page?: string }) {
             <p>© {new Date().getFullYear()} Pixenor Tools</p>
             <p className="flex gap-6">
               <a href="https://pixenor.com/" className="hover:text-accent">pixenor.com</a>
-              <a href="https://github.com/Pixenor/pixenor-tools" className="hover:text-accent">Source code</a>
+              <ToolLink to="licences" className="hover:text-accent">Licences</ToolLink>
             </p>
           </div>
         </div>

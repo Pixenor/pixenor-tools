@@ -28,6 +28,8 @@ tokens in `src/index.css`: `bg-page` behind everything, `bg-surface` for cards (
 grey) for text and borders, the `indigo` scale for the Pixenor blue, and `bg-ink` for panels that stay dark.
 Dark mode follows the device until the visitor uses the header switch.
 
+**Home page:** the words in the hero (`src/components/Hero.tsx`) each show what their tool does and link to it.
+
 **Fonts:** Sofia Pro and Obviously are commercial, so their files are not in this public repository. They must be in
 `fonts/` on the tools.pixenor.com server, and a deploy must not delete that folder. Without them, as on GitHub Pages, the
 site uses Figtree and Archivo.
@@ -58,5 +60,8 @@ Pushing to `main` deploys to GitHub Pages automatically (`.github/workflows/depl
 | Icons | lucide-react | ISC | bundled |
 | Fallback fonts | Figtree, Archivo | OFL-1.1 | bundled |
 | ZIP | JSZip | MIT (dual MIT/GPL, MIT chosen) | bundled |
+
+The same list is on the site at `/licences/`, with a link to this repository. The AGPL needs visitors to be offered the source, so keep
+that page linked from the footer, and update `src/components/Licences.tsx` with this table.
 
 AI models download once on first use and are cached by the browser.
