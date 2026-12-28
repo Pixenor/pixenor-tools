@@ -1,12 +1,12 @@
 /* The Keyboard design (html[data-look="keys"]), in the style of autokeys.pixenor.com: white keys on a
-   blue body with an orange line. Everything here is on top of style.css. Fonts are free ones (fonts/OFL.txt). */
+   blue body. Everything here is on top of style.css. Fonts are free ones (fonts/OFL.txt). */
 @font-face { font-family: "Figtree"; font-weight: 300 900; font-display: swap; src: url("fonts/figtree-latin-wght.woff2") format("woff2"); }
 @font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url("fonts/archivo-latin-wdth.woff2") format("woff2"); }
 
 html[data-look="keys"] {
   --bg: #fff; --card: #edf4ff; --card2: #fff; --line: #d5dfee; --ink: #1a1a1a; --muted: #55585f;
   --accent: #1f66e0; --accent-ink: #fff; --ok: #1f9d55; --warn: #b86e00; --bad: #d1372f;
-  --board: #6aa6ff; --board-deep: #3f7fe6; --edge: #ff9d2e; --board-ink: #0b2350; --nav: #2b70e4; --nav-side: #1a52b8;
+  --board: #6aa6ff; --board-deep: #3f7fe6; --board-ink: #0b2350; --nav: #2b70e4; --nav-side: #1a52b8;
   --key: #fff; --key-ink: #1a1a1a; --key-side: #c3cad6;
   --orange: #ffd98a; --orange-ink: #8a3a05; --orange-side: #e0a63b;
   --lime: #dcf59a; --lime-ink: #3d6409; --lime-side: #a9cf57;
@@ -62,7 +62,7 @@ html[data-look="keys"] .fab { border-radius: 14px; background: var(--orange); co
 /* Keys: shortcuts, media keys, steps */
 html[data-look="keys"] .tiles, html[data-look="keys"] .keys {
   gap: 11px 7px; margin-top: 0; padding: 13px 11px 17px; border-radius: 20px;
-  background: var(--board); outline: 2px solid var(--edge); outline-offset: -7px; box-shadow: 0 8px 0 var(--board-deep);
+  background: var(--board); box-shadow: 0 8px 0 var(--board-deep);
 }
 html[data-look="keys"] .main .tiles { margin-bottom: 34px; }
 html[data-look="keys"] :is(.tile, .keys .btn) {
@@ -98,7 +98,7 @@ html[data-look="keys"] .live-main { padding-inline: 14px; }
 html[data-look="keys"] .live:not(.full) { box-shadow: none; }
 html[data-look="keys"] .live :is(.icon-btn, .snd) { color: #fff; }
 html[data-look="keys"] .live .snd.on { color: var(--accent-ink); }
-html[data-look="keys"] .live.kbd .live-in { outline-color: var(--edge); }
+html[data-look="keys"] .live.kbd .live-in { outline-color: var(--accent); }
 html[data-look="keys"] .live .kbd-tag { background: var(--orange); color: var(--orange-ink); }
 html[data-look="keys"] .media-pull { padding: 9px; border-radius: 999px; font-size: 14.5px; color: var(--ink); }
 html[data-look="keys"] .pad { margin-top: 10px; border: 8px solid var(--board); border-bottom-width: 6px; border-radius: 20px 20px 0 0; background: var(--card); }

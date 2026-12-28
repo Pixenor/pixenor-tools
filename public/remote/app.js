@@ -13,7 +13,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const APP_VERSION = '2026.12.28g';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
-  '2026.12.28g': ['White icons in the blue bar at the bottom'],
+  '2026.12.28g': ['White icons in the blue bar at the bottom, and no more orange line around the keys'],
   '2026.12.28e': ['The app and the PC software are now called Pixenor AutoKeys'],
   '2026.12.28c': ['The app is now always in its light colours'],
   '2026.12.28': [
