@@ -1,8 +1,10 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Licences from "../components/Licences";
+import Notice from "../components/Notice";
 import RunTool from "../components/RunTool";
 import { useHeader } from "../lib/header";
 import { defaultHero, useHero } from "../lib/hero";
+import { useOptions } from "../lib/look";
 import { HeaderLink, ROOT, ToolLink } from "../lib/route";
 import { useTheme } from "../lib/theme";
 import { PAGES } from "../tools/pages";
@@ -59,21 +61,23 @@ function Dashboard() {
   const edited = (key: "text" | "placeholder", original: string) => (hero[key] === defaultHero[key] ? original : hero[key]);
   // The last three words of the title are coloured.
   const [, start, end] = /^(.*?)\s*(\S+(?:\s+\S+){0,2})$/.exec(hero.title.trim()) ?? ["", "", hero.title];
+  const options = useOptions();
+  const count = TOOLS.filter(options.listed).length;
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("All");
   const list = useMemo(
-    () => TOOLS.filter((t) => (cat === "All" || t.category === cat) && `${t.name} ${t.desc} ${t.category}`.toLowerCase().includes(q.toLowerCase())),
-    [q, cat]
+    () => TOOLS.filter((t) => options.listed(t) && (cat === "All" || t.category === cat) && `${t.name} ${t.desc} ${t.category}`.toLowerCase().includes(q.toLowerCase())),
+    [q, cat, options]
   );
   return (
     <>
       <section className="mx-auto max-w-4xl px-5 pt-14 pb-8 text-center">
-        <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">{TOOLS.length} free tools · No sign-up · Private</span>
+        <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">{count} free tools · No sign-up · Private</span>
         <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-6xl">
           {start} <span className="title-end">{end}</span>
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-          {edited("text", "Remove backgrounds, record your screen, trim videos, save their audio, compress, convert and edit PDFs. Everything runs in your browser, so your files never leave your device.").replaceAll("{count}", String(TOOLS.length))}
+          {edited("text", "Remove backgrounds, record your screen, trim videos, save their audio, compress, convert and edit PDFs. Everything runs in your browser, so your files never leave your device.").replaceAll("{count}", String(count))}
         </p>
         <input
           value={q}
@@ -85,13 +89,15 @@ function Dashboard() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-16">
-        <div className="mb-6 flex flex-wrap justify-center gap-2">
-          {["All", ...CATEGORIES].map((c) => (
-            <button key={c} onClick={() => setCat(c)} className={`rounded-full px-4 py-2 text-sm font-semibold ${cat === c ? "bg-slate-900 text-surface" : "bg-surface text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"}`}>
-              {c}
-            </button>
-          ))}
-        </div>
+        {options.on("show.categories") && (
+          <div className="mb-6 flex flex-wrap justify-center gap-2">
+            {["All", ...CATEGORIES].map((c) => (
+              <button key={c} onClick={() => setCat(c)} className={`rounded-full px-4 py-2 text-sm font-semibold ${cat === c ? "bg-slate-900 text-surface" : "bg-surface text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"}`}>
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
         {CATEGORIES.filter((c) => list.some((t) => t.category === c)).map((c) => (
           <div key={c} className="mb-10">
             <h2 className="mb-4 text-lg font-bold">{c}</h2>
@@ -132,7 +138,8 @@ function ToolHelp({ tool }: { tool: Tool }) {
 }
 
 function ToolPage({ tool }: { tool: Tool }) {
-  const others = TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id);
+  const options = useOptions();
+  const others = options.on("show.related") ? TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id && options.listed(t)) : [];
   return (
     <section className="mx-auto max-w-6xl px-5 py-8">
       <ToolLink className="text-sm font-medium text-slate-500 hover:text-slate-900">← All tools</ToolLink>
@@ -144,7 +151,7 @@ function ToolPage({ tool }: { tool: Tool }) {
         </div>
       </div>
       <RunTool tool={tool} />
-      <ToolHelp tool={tool} />
+      {options.on("show.help") && <ToolHelp tool={tool} />}
       {others.length > 0 && (
         <div className="mt-14">
           <h2 className="mb-4 text-lg font-bold">Related tools</h2>
@@ -156,6 +163,7 @@ function ToolPage({ tool }: { tool: Tool }) {
 }
 
 export default function Classic({ id, tool }: { id?: string; tool?: Tool }) {
+  const options = useOptions();
   const { dark, toggle } = useTheme();
   const { logo, logoDark, name, menu } = useHeader();
   // The last word of the name is coloured.
@@ -163,6 +171,7 @@ export default function Classic({ id, tool }: { id?: string; tool?: Tool }) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <Notice />
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-surface/80 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3">
           <ToolLink className="flex items-center gap-2 font-bold" aria-label={name || "Pixenor Tools"}>
@@ -194,7 +203,7 @@ export default function Classic({ id, tool }: { id?: string; tool?: Tool }) {
       </header>
       <main className="flex-1">{tool ? <ToolPage tool={tool} /> : id === "licences" ? <Licences /> : <Dashboard />}</main>
       <footer className="border-t border-slate-200 py-8 text-center text-sm text-slate-500">
-        © {new Date().getFullYear()} Pixenor Tools · All processing happens on your device ·{" "}
+        © {new Date().getFullYear()} {options.text("footer.name")} · {options.text("footer.text")}{" "}
         <ToolLink to="licences" className="underline hover:text-slate-800">Licences</ToolLink>
       </footer>
     </div>
