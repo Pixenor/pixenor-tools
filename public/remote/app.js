@@ -14,7 +14,7 @@ const APP_VERSION = '2026.12.28f';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
   '2026.12.28f': [
-    'Locked PC: with AutoKeys 3.3 you can see the Windows sign-in screen and type your password from here (turn it on once in AutoKeys Settings > Phone on the PC)',
+    'Locked PC: with version 3.3 on the PC you can see the Windows sign-in screen and type your password from here (turn it on once in Settings > Phone on the PC)',
   ],
   '2026.12.28e': ['The app and the PC software are now called Pixenor AutoKeys'],
   '2026.12.28c': ['The app is now always in its light colours'],
@@ -573,7 +573,7 @@ async function lockLoop(run) {
       if (note) {
         note.classList.toggle('hidden', !j.locked);
         note.textContent = j.helper ? '🔒 Sign-in screen: click it, then type your password'
-          : '🔒 The PC is locked. To sign in from here, turn on "Use the Windows sign-in screen from the phone" in AutoKeys Settings > Phone (on the PC, once)';
+          : `🔒 The PC is locked. To sign in from here, turn on "Use the Windows sign-in screen from the phone" in ${appName} Settings > Phone (on the PC, once)`;
       }
     } catch { /* try again */ }
     await new Promise((z) => setTimeout(z, 3000));
