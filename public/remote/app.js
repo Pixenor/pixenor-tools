@@ -543,9 +543,9 @@ function startLive() {
   }
 }
 // The Windows sign-in screen: the PC can only show and use it when its owner turned on the
-// sign-in screen helper in AutoKeys (3.1.0+). Without it the picture goes black, so say why.
+// sign-in screen helper in AutoKeys (3.3.0+). Without it the picture goes black, so say why.
 async function lockLoop(run) {
-  if (!atLeast(S.info && S.info.version, '3.1.0')) return;
+  if (!atLeast(S.info && S.info.version, '3.3.0')) return;
   while (run === liveRun && S.tab === 'live' && !document.hidden) {
     try {
       const j = await api('lock', {}, false);
