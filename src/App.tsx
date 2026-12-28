@@ -2,13 +2,14 @@ import { Moon, Plus, Sun } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Hero from "./components/Hero";
 import Licences from "./components/Licences";
+import Notice from "./components/Notice";
 import RunTool from "./components/RunTool";
 import { CATEGORIES, TOOLS, type Tool } from "./tools/registry";
 import { PAGES, pageTitle } from "./tools/pages";
 import { HeaderLink, ROOT, ToolLink, useRoute } from "./lib/route";
 import { useHeader } from "./lib/header";
 import { countView } from "./lib/usage";
-import { useLook } from "./lib/look";
+import { useLook, useOptions } from "./lib/look";
 import { useTheme } from "./lib/theme";
 import Classic from "./looks/Classic";
 
@@ -40,24 +41,27 @@ function ToolGrid({ tools }: { tools: Tool[] }) {
 }
 
 function Dashboard() {
+  const options = useOptions();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("All");
   const list = useMemo(
-    () => TOOLS.filter((t) => (cat === "All" || t.category === cat) && `${t.name} ${t.desc} ${t.category}`.toLowerCase().includes(q.toLowerCase())),
-    [q, cat]
+    () => TOOLS.filter((t) => options.listed(t) && (cat === "All" || t.category === cat) && `${t.name} ${t.desc} ${t.category}`.toLowerCase().includes(q.toLowerCase())),
+    [q, cat, options]
   );
   return (
     <>
-      <Hero count={TOOLS.length} query={q} onQuery={setQ} />
+      <Hero count={TOOLS.filter(options.listed).length} query={q} onQuery={setQ} />
 
       <section className="container-x pt-16 pb-10">
-        <div className="mb-12 flex flex-wrap gap-x-6 gap-y-3 md:gap-x-0">
-          {["All", ...CATEGORIES].map((c) => (
-            <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c} className={`leading-tight transition-colors md:border-l md:border-slate-300 md:px-3 md:first:border-0 md:first:pl-0 hover:text-indigo-700 ${cat === c ? "text-indigo-600" : ""}`}>
-              {c}
-            </button>
-          ))}
-        </div>
+        {options.on("show.categories") && (
+          <div className="mb-12 flex flex-wrap gap-x-6 gap-y-3 md:gap-x-0">
+            {["All", ...CATEGORIES].map((c) => (
+              <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c} className={`leading-tight transition-colors md:border-l md:border-slate-300 md:px-3 md:first:border-0 md:first:pl-0 hover:text-indigo-700 ${cat === c ? "text-indigo-600" : ""}`}>
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
         {CATEGORIES.filter((c) => list.some((t) => t.category === c)).map((c) => (
           <div key={c} className="mb-16">
             <Label>{c}</Label>
@@ -104,7 +108,8 @@ function ToolHelp({ tool }: { tool: Tool }) {
 }
 
 function ToolPage({ tool }: { tool: Tool }) {
-  const others = TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id);
+  const options = useOptions();
+  const others = options.on("show.related") ? TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id && options.listed(t)) : [];
   return (
     <>
       <section className="container-x pt-6">
@@ -115,7 +120,7 @@ function ToolPage({ tool }: { tool: Tool }) {
         </div>
         <RunTool tool={tool} />
       </section>
-      <ToolHelp tool={tool} />
+      {options.on("show.help") && <ToolHelp tool={tool} />}
       {others.length > 0 && (
         <section className="container-x py-16">
           <Label>Related tools</Label>
@@ -190,6 +195,7 @@ function Header({ tool }: { tool?: Tool }) {
 export default function App({ page }: { page?: string }) {
   const id = useRoute(page);
   const look = useLook();
+  const options = useOptions();
   const tool = TOOLS.find((t) => t.id === id);
   useEffect(() => {
     document.title = pageTitle(id);
@@ -199,13 +205,14 @@ export default function App({ page }: { page?: string }) {
   if (look === "classic") return <Classic id={id} tool={tool} />;
   return (
     <div className="flex min-h-screen flex-col">
+      <Notice />
       <Header tool={tool} />
       <main className="flex-1">{tool ? <ToolPage tool={tool} /> : id === "licences" ? <Licences /> : <Dashboard />}</main>
       <footer className="bg-ink text-white">
         <div className="container-x py-14">
-          <p className="max-w-[560px] text-2xl leading-snug md:text-[28px]">Your files stay on your device. Every tool runs in your browser.</p>
+          <p className="max-w-[560px] text-2xl leading-snug md:text-[28px]">{options.text("footer.text")}</p>
           <div className="mt-12 flex flex-col gap-4 border-t border-white/15 pt-6 text-[15px] sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} Pixenor Tools</p>
+            <p>© {new Date().getFullYear()} {options.text("footer.name")}</p>
             <p className="flex gap-6">
               <a href="https://pixenor.com/" className="hover:text-accent">pixenor.com</a>
               <ToolLink to="licences" className="hover:text-accent">Licences</ToolLink>

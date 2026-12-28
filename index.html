@@ -19,7 +19,7 @@
     </script>
     <script>
       // Loads the CSS of the theme that was chosen at admin.pixenor.com, with the changes made there. src/lib/look.ts reads
-      // window.pixenorLook to draw the matching page. A returning visitor starts with the copy from the last visit. On a first
+      // window.pixenorSite to draw the matching page. A returning visitor starts with the copy from the last visit. On a first
       // visit the page stays hidden until the answer is there, but not longer than 0.8 seconds.
       (function () {
         var KEY = "look", LOOKS = ["pixenor", "classic"], VERSION = "__LOOKS__";
@@ -38,11 +38,20 @@
           return document.head.appendChild(style);
         };
 
+        // The colours from Tools > Tools options, before the person's own CSS
+        var paint = function (options) {
+          var color = function (id) { var c = (options || {})["color." + id]; return /^#[0-9a-f]{6}$/i.test(c) ? c : null; };
+          var main = color("main"), page = color("page"), pageDark = color("pageDark");
+          return (main ? ":root{--color-accent:" + main + ";--color-indigo-500:" + main + ";--color-indigo-600:" + main + ";--color-indigo-700:color-mix(in srgb," + main + " 78%,#000)}"
+              + ".dark{--color-indigo-700:color-mix(in srgb," + main + " 60%,#fff)}" : "")
+            + (page ? ":root:not(.dark){--color-page:" + page + "}" : "") + (pageDark ? ".dark{--color-page:" + pageDark + "}" : "");
+        };
+
         var saved = null;
         try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
         var known = !asked && valid(saved);
         var now = known ? saved : { look: asked || LOOKS[0], css: null, own: "" };
-        window.pixenorLook = now.look;
+        window.pixenorSite = { look: now.look, options: now.options || {} };
 
         // Tailwind's order of layers, because the theme comes before Tailwind's own file.
         add("@layer properties, theme, base, components, utilities;");
@@ -53,6 +62,7 @@
           document.write('<style id="look">@import url("' + file(now.look) + '") layer(components);</style>');
           main = document.getElementById("look");
         }
+        var colors = add(paint(now.options));
         var own = add(now.own);
 
         var show = function () { html.style.visibility = ""; };
@@ -66,12 +76,18 @@
             if (!valid(next)) return;
             if (!asked) try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) {}
             own.textContent = next.own;
+            var options = next.options || {};
+            if (JSON.stringify(options) !== JSON.stringify(window.pixenorSite.options)) {
+              colors.textContent = paint(options);
+              window.pixenorSite.options = options;
+              dispatchEvent(new Event("sitechange"));
+            }
             if (next.look === now.look && next.css === now.css) return;
             var css = next.css !== null ? next.css : fetch(file(next.look)).then(function (r) { if (!r.ok) throw 0; return r.text(); });
             return Promise.resolve(css).then(function (css) {
               main.textContent = layer(css);
-              window.pixenorLook = next.look;
-              dispatchEvent(new Event("lookchange"));
+              window.pixenorSite.look = next.look;
+              dispatchEvent(new Event("sitechange"));
             });
           })
           .catch(function () {})

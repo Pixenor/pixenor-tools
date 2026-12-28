@@ -25,4 +25,6 @@ for (const { slug, head, body } of pages()) {
   writeFileSync(`dist/${slug ? `${slug}/` : ""}index.html`, html);
 }
 writeFileSync("dist/sitemap.xml", sitemap());
+// The admin panel builds its form from this file.
+writeFileSync("dist/options.json", readFileSync("src/lib/options.json"));
 rmSync("dist-ssr", { recursive: true });

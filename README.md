@@ -31,6 +31,10 @@ theme without choosing it. Use tokens in the components: `bg-page` behind everyt
 scale for text and borders, the `indigo` scale for the main colour, and `bg-ink` for panels that stay dark. Check a change in both themes.
 Dark mode follows the device until the visitor uses the header switch.
 
+**Options:** `src/lib/options.json` lists what can be changed in the admin panel under Tools > Tools options, such as colours, the footer
+and which tools are listed. The build publishes it as `/options.json`, and the admin panel makes its form from that file. To add an option,
+add it there and read it with `useOptions()` from `src/lib/look.ts`. A new tool also needs its switch there.
+
 **Fonts:** Sofia Pro and Obviously are commercial, so their files are not in this public repository. They must be in
 `fonts/` on the tools.pixenor.com server, and a deploy must not delete that folder. Without them, as on GitHub Pages, the
 site uses Figtree and Archivo.
