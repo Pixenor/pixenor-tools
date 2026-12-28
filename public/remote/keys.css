@@ -1,0 +1,125 @@
+/* The Keyboard design (html[data-look="keys"]), in the style of autokeys.pixenor.com: white keys on a
+   blue body with an orange line. Everything here is on top of style.css. Fonts are free ones (fonts/OFL.txt). */
+@font-face { font-family: "Figtree"; font-weight: 300 900; font-display: swap; src: url("fonts/figtree-latin-wght.woff2") format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url("fonts/archivo-latin-wdth.woff2") format("woff2"); }
+
+html[data-look="keys"] {
+  --bg: #fff; --card: #edf4ff; --card2: #fff; --line: #d5dfee; --ink: #1a1a1a; --muted: #55585f;
+  --accent: #1f66e0; --accent-ink: #fff; --ok: #1f9d55; --warn: #b86e00; --bad: #d1372f;
+  --board: #6aa6ff; --board-deep: #3f7fe6; --edge: #ff9d2e; --board-ink: #0b2350;
+  --key: #fff; --key-ink: #1a1a1a; --key-side: #c3cad6;
+  --orange: #ffd98a; --orange-ink: #8a3a05; --orange-side: #e0a63b;
+  --lime: #dcf59a; --lime-ink: #3d6409; --lime-side: #a9cf57;
+  --green: #c4f2cf; --green-ink: #17602f; --green-side: #7fcb95;
+  --sky: #d3e6ff; --sky-ink: #164fa3; --sky-side: #93bbee;
+  --display: "Archivo", "Figtree", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-look="keys"] {
+    --bg: #141414; --card: #1d2330; --card2: #2a3242; --line: #353d4c; --ink: #f6f6f7; --muted: #b0b3ba;
+    --accent: #6aa6ff; --accent-ink: #0b1a33; --ok: #4ade80; --warn: #ffb84d; --bad: #ff7a70;
+    color-scheme: dark;
+  }
+}
+html[data-look="keys"] body { font: 500 15.5px/1.45 "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+html[data-look="keys"] .li { width: 1.15em; height: 1.15em; vertical-align: -.2em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+html[data-look="keys"] :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+html[data-look="keys"] h2, html[data-look="keys"] .top .pc b, html[data-look="keys"] .pair h1, html[data-look="keys"] :is(.sheet-card h3, .chat-hi b, .state b) {
+  font-family: var(--display); font-stretch: 125%; font-weight: 800; letter-spacing: -.02em;
+}
+html[data-look="keys"] h2 { font-size: 18px; text-transform: none; color: var(--ink); margin: 28px 2px 12px; }
+html[data-look="keys"] h2:first-child { margin-top: 6px; }
+html[data-look="keys"] .h2row { margin: 22px 0 12px; }
+html[data-look="keys"] .h2row h2 { margin: 0 2px; }
+
+/* Top and tabs */
+html[data-look="keys"] .top { border-bottom: 0; padding-bottom: 8px; }
+html[data-look="keys"] .top .pc img { width: 38px; height: 38px; }
+html[data-look="keys"] .top .pc b { font-size: 17px; }
+html[data-look="keys"] .top .pc span { font-size: 13.5px; }
+html[data-look="keys"] .icon-btn { border-radius: 50%; color: var(--ink); }
+html[data-look="keys"] .nav { gap: 6px; margin: 0; padding: 8px 10px max(10px, calc(var(--safe-bottom) - 12px)); border-top: 0; border-radius: 20px 20px 0 0; background: var(--board); }
+html[data-look="keys"] .nav button { padding: 7px 0 6px; border-radius: 9px; color: var(--board-ink); font-size: 13px; font-weight: 600; transition: transform .07s; }
+html[data-look="keys"] .nav button i { filter: none; opacity: 1; font-size: 20px; }
+html[data-look="keys"] .nav button.on { background: var(--key); color: var(--key-ink); box-shadow: 0 4px 0 var(--board-deep); }
+html[data-look="keys"] .nav button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--board-deep); }
+html[data-look="keys"] .upd-bar { background: var(--orange); color: var(--orange-ink); font-weight: 600; }
+
+/* Buttons and fields */
+html[data-look="keys"] .btn { border: 1px solid var(--board); border-radius: 999px; background: transparent; color: var(--ink); }
+html[data-look="keys"] .btn.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+html[data-look="keys"] .btn.danger { border-color: color-mix(in srgb, var(--bad) 55%, transparent); color: var(--bad); }
+html[data-look="keys"] .field { background: var(--bg); border-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+html[data-look="keys"] .chip { background: var(--bg); font-size: 14px; }
+html[data-look="keys"] .chip.on { background: var(--orange); border-color: var(--orange-side); color: var(--orange-ink); font-weight: 600; }
+html[data-look="keys"] .seg { border-radius: 999px; }
+html[data-look="keys"] .seg button { border-radius: 999px; }
+html[data-look="keys"] .seg button.on, html[data-look="keys"] .seg.big button.on { background: var(--orange); color: var(--orange-ink); box-shadow: 0 3px 0 var(--orange-side); }
+html[data-look="keys"] .fab { border-radius: 14px; background: var(--orange); color: var(--orange-ink); box-shadow: 0 6px 0 var(--orange-side), 0 16px 24px rgba(0, 0, 0, .25); bottom: calc(96px + var(--safe-bottom)); }
+
+/* Keys: shortcuts, media keys, steps */
+html[data-look="keys"] .tiles, html[data-look="keys"] .keys {
+  gap: 11px 7px; margin-top: 0; padding: 13px 11px 17px; border-radius: 20px;
+  background: var(--board); outline: 2px solid var(--edge); outline-offset: -7px; box-shadow: 0 8px 0 var(--board-deep);
+}
+html[data-look="keys"] .main .tiles { margin-bottom: 34px; }
+html[data-look="keys"] :is(.tile, .keys .btn) {
+  min-height: 78px; border: 0; border-radius: 9px; background: var(--face, var(--key)); color: var(--text, var(--key-ink));
+  font-size: 13px; font-weight: 600; box-shadow: 0 5px 0 var(--side, var(--key-side)); transition: transform .07s, box-shadow .07s;
+}
+html[data-look="keys"] .tile { padding: 12px 4px 10px; justify-content: center; }
+html[data-look="keys"] :is(.tile, .keys .btn):active { transform: translateY(4px); box-shadow: 0 1px 0 var(--side, var(--key-side)); background: var(--face, var(--orange)); color: var(--text, var(--orange-ink)); }
+html[data-look="keys"] :is(.tile, .keys .btn) span { color: inherit; overflow-wrap: anywhere; }
+html[data-look="keys"] .tile i { font-size: 23px; }
+html[data-look="keys"] .keys .btn { min-height: 62px; }
+html[data-look="keys"] .keys .btn.danger { --text: #b3261e; }
+html[data-look="keys"] .tile.add { background: rgba(255, 255, 255, .28); color: var(--board-ink); border: 0; box-shadow: none; }
+html[data-look="keys"] .t-orange { --face: var(--orange); --text: var(--orange-ink); --side: var(--orange-side); }
+html[data-look="keys"] .t-lime { --face: var(--lime); --text: var(--lime-ink); --side: var(--lime-side); }
+html[data-look="keys"] .t-green { --face: var(--green); --text: var(--green-ink); --side: var(--green-side); }
+html[data-look="keys"] .t-sky { --face: var(--sky); --text: var(--sky-ink); --side: var(--sky-side); }
+
+/* Lists with thin lines */
+html[data-look="keys"] .list { border-radius: 0; background: none; border-block: 1px solid var(--line); }
+html[data-look="keys"] .item { padding: 12px 2px; }
+html[data-look="keys"] .item .ic { border-radius: 9px; background: var(--card); color: var(--accent); }
+html[data-look="keys"] .item.key .ic { background: var(--orange); color: var(--orange-ink); }
+html[data-look="keys"] .item .tx b { font-weight: 600; font-size: 16px; }
+html[data-look="keys"] .item .tx span { font-size: 13.5px; }
+html[data-look="keys"] .more-btn { background: var(--card); }
+html[data-look="keys"] :is(.task, .card) { border-radius: 14px; }
+html[data-look="keys"] .badge { background: var(--bg); font-weight: 600; font-size: 13px; }
+html[data-look="keys"] .forget-btn { border-radius: 50%; color: var(--bad); }
+
+/* Live PC: the screen on top, the touchpad and its two keys on the keyboard */
+html[data-look="keys"] .live-main { padding-inline: 14px; }
+html[data-look="keys"] .live:not(.full) { box-shadow: none; }
+html[data-look="keys"] .live :is(.icon-btn, .snd) { color: #fff; }
+html[data-look="keys"] .live .snd.on { color: var(--accent-ink); }
+html[data-look="keys"] .live.kbd .live-in { outline-color: var(--edge); }
+html[data-look="keys"] .live .kbd-tag { background: var(--orange); color: var(--orange-ink); }
+html[data-look="keys"] .media-pull { padding: 9px; border-radius: 999px; font-size: 14.5px; color: var(--ink); }
+html[data-look="keys"] .pad { margin-top: 10px; border: 8px solid var(--board); border-bottom-width: 6px; border-radius: 20px 20px 0 0; background: var(--card); }
+html[data-look="keys"] .pad span { opacity: .8; }
+html[data-look="keys"] .pad small { font-size: 13px; opacity: 1; }
+html[data-look="keys"] .pad-lr { gap: 8px; margin: 0 0 8px; padding: 3px 8px 14px; border-radius: 0 0 20px 20px; background: var(--board); box-shadow: 0 7px 0 var(--board-deep); }
+html[data-look="keys"] .pad-lr button { border-radius: 9px; background: var(--key); color: var(--key-ink); font-size: 14.5px; box-shadow: 0 4px 0 var(--key-side); }
+html[data-look="keys"] .pad-lr button:is(:active, .on) { background: var(--orange); color: var(--orange-ink); transform: translateY(3px); box-shadow: 0 1px 0 var(--orange-side); }
+html[data-look="keys"] .keys-panel { padding-bottom: 14px; }
+
+/* Assistant, sheets, connecting a PC */
+html[data-look="keys"] .msg.me { background: var(--board); color: #0b1a33; }
+html[data-look="keys"] .made { background: var(--bg); }
+html[data-look="keys"] .chat-hi b { font-size: 22px; }
+html[data-look="keys"] .chips.col .chip { font-size: 15px; border-radius: 12px; padding: 12px 15px; }
+html[data-look="keys"] .sheet-card { background: var(--bg); }
+html[data-look="keys"] .sheet-card h3 { font-size: 20px; }
+html[data-look="keys"] .toast { background: #1a1a1a; color: #fff; }
+html[data-look="keys"] .toast.bad { background: #b3261e; }
+@media (prefers-color-scheme: dark) { html[data-look="keys"] .toast { background: #f6f6f7; color: #1a1a1a; } html[data-look="keys"] .toast.bad { background: #ff9a91; } }
+html[data-look="keys"] .pair h1 { font-size: 29px; line-height: 1.15; }
+html[data-look="keys"] .pair .code { border: 0; border-radius: 9px; background: var(--orange); color: var(--orange-ink); box-shadow: 0 6px 0 var(--orange-side); padding: 15px; margin-bottom: 6px; }
+html[data-look="keys"] .pair .code::placeholder { color: var(--orange-ink); opacity: .65; }
+@media (prefers-reduced-motion: reduce) { html[data-look="keys"] :is(.tile, .btn, .nav button) { transition: none; } }
+html[data-look="keys"] .sheet-card :is(.tiles, .keys) { margin-bottom: 26px; }
