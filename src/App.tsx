@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { CATEGORIES, TOOLS, type Tool } from "./tools/registry";
 import { PAGES, pageTitle } from "./tools/pages";
-import { ROOT, ToolLink, useRoute } from "./lib/route";
+import { HeaderLink, ROOT, ToolLink, useRoute } from "./lib/route";
+import { useHeader } from "./lib/header";
 import { countUse, countView } from "./lib/usage";
 import { useTheme } from "./lib/theme";
 
@@ -129,6 +130,9 @@ function ToolPage({ tool }: { tool: Tool }) {
 export default function App({ page }: { page?: string }) {
   const id = useRoute(page);
   const { dark, toggle } = useTheme();
+  const { logo, logoDark, name, menu } = useHeader();
+  // The last word of the name is coloured.
+  const [, first, last] = /^(.*?)\s*(\S*)$/.exec(name)!;
   const tool = TOOLS.find((t) => t.id === id);
   useEffect(() => {
     document.title = pageTitle(tool?.id);
@@ -139,14 +143,19 @@ export default function App({ page }: { page?: string }) {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-surface/80 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3">
-          <ToolLink className="flex items-center gap-2 font-bold">
-            <img src={`${ROOT}logo.svg`} alt="" className="h-8 w-8" /> Pixenor <span className="text-indigo-600 dark:text-indigo-400">Tools</span>
+          <ToolLink className="flex items-center gap-2 font-bold" aria-label={name || "Pixenor Tools"}>
+            {logo ? (
+              <>
+                <img src={logo} alt="" className={`h-8 w-auto max-w-[180px] object-contain ${logoDark ? "dark:hidden" : ""}`} />
+                {logoDark && <img src={logoDark} alt="" className="hidden h-8 w-auto max-w-[180px] object-contain dark:block" />}
+              </>
+            ) : (
+              <img src={`${ROOT}logo.svg`} alt="" className="h-8 w-8" />
+            )}
+            {name && <span>{first} <span className="text-indigo-600 dark:text-indigo-400">{last}</span></span>}
           </ToolLink>
-          <div className="ml-auto hidden gap-6 text-sm font-medium text-slate-600 md:flex">
-            <ToolLink to="remove-bg" className="hover:text-slate-900">Remove BG</ToolLink>
-            <ToolLink to="screen-recorder" className="hover:text-slate-900">Record screen</ToolLink>
-            <ToolLink to="compress" className="hover:text-slate-900">Compress</ToolLink>
-            <ToolLink to="pdf-merge" className="hover:text-slate-900">PDF</ToolLink>
+          <div className="ml-auto hidden flex-wrap gap-x-6 gap-y-1 text-sm font-medium text-slate-600 md:flex">
+            {menu.filter((m) => !m.button).map((m, i) => <HeaderLink key={i} href={m.href} className="hover:text-slate-900">{m.label}</HeaderLink>)}
           </div>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
             <button
@@ -157,7 +166,7 @@ export default function App({ page }: { page?: string }) {
             >
               {dark ? "☀️" : "🌙"}
             </button>
-            <ToolLink className="btn-primary">All tools</ToolLink>
+            {menu.filter((m) => m.button).map((m, i) => <HeaderLink key={i} href={m.href} className="btn-primary">{m.label}</HeaderLink>)}
           </div>
         </nav>
       </header>
