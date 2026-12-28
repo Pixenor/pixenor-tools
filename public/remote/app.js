@@ -10,14 +10,15 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.28b';
+const APP_VERSION = '2026.12.28d';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
-  '2026.12.28b': [
-    'Locked PC: with the newest AutoKeys you can see the Windows sign-in screen and type your password from here (turn it on once in AutoKeys Settings > Phone on the PC)',
+  '2026.12.28d': [
+    'Locked PC: with AutoKeys 3.3 you can see the Windows sign-in screen and type your password from here (turn it on once in AutoKeys Settings > Phone on the PC)',
   ],
+  '2026.12.28c': ['The app is now always in its light colours'],
   '2026.12.28': [
-    'New Keyboard design, in light and dark: it follows your phone\'s setting',
+    'New Keyboard design, with your shortcuts as keys',
   ],
   '2026.12.21d': [
     'Using this app on a computer? Your mouse and keyboard now work on the live screen: point, click, drag, scroll, and click the screen then type (needs AutoKeys 3.0.1 on the PC)',
@@ -80,23 +81,32 @@ async function updateApp() {
 const LOOKS = ['keys', 'classic'];
 const lookOf = (v) => (LOOKS.includes(v) ? v : LOOKS[0]);
 let look = lookOf(localStorage.getItem('akLook'));
-function setLook(v) {
+// Whether Keyboard follows the phone into dark mode is picked there too. Without it, it is always light.
+let dark = localStorage.getItem('akDark') === '1';
+function setLook(v, d) {
   look = v;
+  dark = d;
+  document.documentElement.toggleAttribute('data-dark', d);
+  localStorage.setItem('akDark', d ? '1' : '');
   document.documentElement.dataset.look = v;
   localStorage.setItem('akLook', v);
   // The phone's own bar at the top gets the colour of the page.
   const bar = () => { $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); };
   if (document.readyState === 'complete') bar(); else window.addEventListener('load', bar);
 }
-setLook(look);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setLook(look));
+setLook(look, dark);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setLook(look, dark));
 async function loadLook() {
   try {
     const r = await fetch('https://pixenor.com/api/apps/', { cache: 'no-store', signal: timeout(8000) });
     if (!r.ok) return;
-    const v = lookOf((await r.json()).phone);
-    if (v === look) return;
-    setLook(v);
+    const j = await r.json();
+    const v = lookOf(j.phone);
+    const d = !!(j.dark && j.dark.phone);
+    if (v === look && d === dark) return;
+    const redraw = v !== look;
+    setLook(v, d);
+    if (!redraw) return;
     if (S.tab === 'home' || !pc()) render(); // the other pages get the icons the next time they are drawn
   } catch { /* keeps the last one */ }
 }
