@@ -54,3 +54,11 @@ export function ToolLink({ to, onClick, ...rest }: { to?: string } & Omit<Anchor
   };
   return <a {...rest} href={toolHref(to)} onClick={go} />;
 }
+
+/** Link from the header, whose address comes from the admin panel: "/merge-pdf/", or a full link to another site. */
+export function HeaderLink({ href, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+  if (!href.startsWith("/")) return <a {...rest} href={href} {...(/^https?:/.test(href) && { target: "_blank", rel: "noopener" })} />;
+  const id = Object.keys(PAGES).find((id) => `/${PAGES[id].slug}/` === href);
+  if (id || href === "/") return <ToolLink {...rest} to={id} />;
+  return <a {...rest} href={ROOT + href.slice(1)} />;
+}

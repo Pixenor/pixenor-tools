@@ -26,6 +26,9 @@ out, and the browser reads it from Facebook. That needs PHP, so it works on tool
 **Dark mode** follows the device until the visitor uses the header toggle. Colours come from tokens in `src/index.css`:
 use `bg-surface` for cards (not `bg-white`), the `slate` scale for text and borders, and `bg-ink` for panels that stay dark.
 
+**Header:** the logo, name and menu are edited at admin.pixenor.com, under Tools > Tools header. The page reads them from
+`https://pixenor.com/api/header/?site=tools`. Until someone edits them, `src/lib/header.ts` decides.
+
 ## Run locally
 ```bash
 npm install
