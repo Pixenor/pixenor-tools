@@ -17,6 +17,67 @@
         document.documentElement.classList.toggle("dark", dark);
       })();
     </script>
+    <script>
+      // Loads the CSS of the theme that was chosen at admin.pixenor.com, with the changes made there. src/lib/look.ts reads
+      // window.pixenorLook to draw the matching page. A returning visitor starts with the copy from the last visit. On a first
+      // visit the page stays hidden until the answer is there, but not longer than 0.8 seconds.
+      (function () {
+        var KEY = "look", LOOKS = ["pixenor", "classic"], VERSION = "__LOOKS__";
+        var html = document.documentElement;
+        var root = new URL(".", document.querySelector("link[rel=icon]").href).href;
+        var asked = new URLSearchParams(location.search).get("theme");
+        if (LOOKS.indexOf(asked) < 0) asked = null;
+        var valid = function (s) {
+          return s && LOOKS.indexOf(s.look) >= 0 && (s.css === null || typeof s.css === "string") && typeof s.own === "string";
+        };
+        var file = function (look) { return root + "looks/" + look + ".css?v=" + VERSION; };
+        var layer = function (css) { return "@layer components {\n" + css + "\n}"; };
+        var add = function (text) {
+          var style = document.createElement("style");
+          style.textContent = text;
+          return document.head.appendChild(style);
+        };
+
+        var saved = null;
+        try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+        var known = !asked && valid(saved);
+        var now = known ? saved : { look: asked || LOOKS[0], css: null, own: "" };
+        window.pixenorLook = now.look;
+
+        // Tailwind's order of layers, because the theme comes before Tailwind's own file.
+        add("@layer properties, theme, base, components, utilities;");
+        var main;
+        if (now.css !== null) main = add(layer(now.css));
+        else {
+          // Written into the page, so that the browser waits for the file before it paints.
+          document.write('<style id="look">@import url("' + file(now.look) + '") layer(components);</style>');
+          main = document.getElementById("look");
+        }
+        var own = add(now.own);
+
+        var show = function () { html.style.visibility = ""; };
+        if (!known) {
+          html.style.visibility = "hidden";
+          setTimeout(show, 800);
+        }
+        fetch("https://pixenor.com/api/style/?site=tools" + (asked ? "&look=" + asked : ""))
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (next) {
+            if (!valid(next)) return;
+            if (!asked) try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) {}
+            own.textContent = next.own;
+            if (next.look === now.look && next.css === now.css) return;
+            var css = next.css !== null ? next.css : fetch(file(next.look)).then(function (r) { if (!r.ok) throw 0; return r.text(); });
+            return Promise.resolve(css).then(function (css) {
+              main.textContent = layer(css);
+              window.pixenorLook = next.look;
+              dispatchEvent(new Event("lookchange"));
+            });
+          })
+          .catch(function () {})
+          .then(show);
+      })();
+    </script>
   </head>
   <body class="bg-page font-sans text-slate-900 antialiased">
     <div id="root"></div>

@@ -1,13 +1,16 @@
 import { Moon, Plus, Sun } from "lucide-react";
-import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Hero from "./components/Hero";
 import Licences from "./components/Licences";
+import RunTool from "./components/RunTool";
 import { CATEGORIES, TOOLS, type Tool } from "./tools/registry";
 import { PAGES, pageTitle } from "./tools/pages";
 import { HeaderLink, ROOT, ToolLink, useRoute } from "./lib/route";
 import { useHeader } from "./lib/header";
-import { countUse, countView } from "./lib/usage";
+import { countView } from "./lib/usage";
+import { useLook } from "./lib/look";
 import { useTheme } from "./lib/theme";
+import Classic from "./looks/Classic";
 
 function Label({ children }: { children: ReactNode }) {
   return (
@@ -102,8 +105,6 @@ function ToolHelp({ tool }: { tool: Tool }) {
 
 function ToolPage({ tool }: { tool: Tool }) {
   const others = TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id);
-  const used = () => countUse(tool.id);
-  const loading = <p className="py-20 text-center text-slate-500">Loading tool…</p>;
   return (
     <>
       <section className="container-x pt-6">
@@ -112,13 +113,7 @@ function ToolPage({ tool }: { tool: Tool }) {
           <h1 className="heading text-[30px] sm:text-[44px]">{tool.name}</h1>
           <p className="mt-6 text-lg font-light text-slate-600 md:text-xl">{tool.desc}</p>
         </div>
-        {import.meta.env.SSR ? loading : (
-          <Suspense fallback={loading}>
-            <div onClickCapture={used} onChangeCapture={used} onDropCapture={used} onPasteCapture={used}>
-              <tool.Component key={tool.id} />
-            </div>
-          </Suspense>
-        )}
+        <RunTool tool={tool} />
       </section>
       <ToolHelp tool={tool} />
       {others.length > 0 && (
@@ -194,12 +189,14 @@ function Header({ tool }: { tool?: Tool }) {
 /** `page` is the page to show when pages are written at build time; in the browser the address decides. */
 export default function App({ page }: { page?: string }) {
   const id = useRoute(page);
+  const look = useLook();
   const tool = TOOLS.find((t) => t.id === id);
   useEffect(() => {
     document.title = pageTitle(id);
     if (id !== "licences") countView(tool?.id);
   }, [id, tool]);
 
+  if (look === "classic") return <Classic id={id} tool={tool} />;
   return (
     <div className="flex min-h-screen flex-col">
       <Header tool={tool} />

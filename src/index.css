@@ -16,67 +16,17 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * The look of pixenor.com: black on white, one blue, square corners, round buttons.
- * page: behind everything. surface: cards. ink: panels that stay dark in both themes (footer, video editor, recorder…).
- * The slate scale is neutral grey and the indigo scale is the Pixenor blue, so tools use the usual class names.
+ * Colours, corners, fonts, buttons and the hero are in public/looks/, one plain CSS file per theme. index.html loads the one that
+ * was chosen in the admin panel, in the "components" layer. Tailwind only needs to know the names that it does not have itself.
  */
 @theme {
-  --font-sans: "Sofia Pro", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Obviously", "Archivo Variable", "Sofia Pro", sans-serif;
+  --font-display: sans-serif;
   --color-page: #ffffff;
   --color-surface: #ffffff;
   --color-ink: #141414;
   --color-ink-soft: #262626;
   --color-chip: #e6e7eb;
   --color-accent: #5b9bff;
-  --color-slate-50: #f7f7f7;
-  --color-slate-100: #f2f2f2;
-  --color-slate-200: #d6d6d6;
-  --color-slate-300: #bdbdbd;
-  --color-slate-400: #8a8a8a;
-  --color-slate-500: #666666;
-  --color-slate-600: #555555;
-  --color-slate-700: #333333;
-  --color-slate-800: #262626;
-  --color-slate-900: #1a1a1a;
-  --color-indigo-50: #eff5fd;
-  --color-indigo-100: #dceaff;
-  --color-indigo-300: #9cc3ff;
-  --color-indigo-400: #75acfc;
-  --color-indigo-500: #5b9bff;
-  --color-indigo-600: #2f80ff;
-  --color-indigo-700: #1e63c7;
-  --radius-lg: 4px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
-  --radius-3xl: 0px;
-}
-
-/* Dark theme: flip the neutral scale and the pale tints, so tools don't need their own dark: classes. */
-.dark {
-  color-scheme: dark;
-  --color-page: #000000;
-  --color-surface: #111111;
-  --color-chip: #2a2a2a;
-  --color-slate-50: #1a1a1a;
-  --color-slate-100: #1f1f1f;
-  --color-slate-200: #333333;
-  --color-slate-300: #4d4d4d;
-  --color-slate-400: #808080;
-  --color-slate-500: #999999;
-  --color-slate-600: #a3a3a3;
-  --color-slate-700: #d4d4d4;
-  --color-slate-800: #e5e5e5;
-  --color-slate-900: #ffffff;
-  --color-indigo-50: #0d1420;
-  --color-indigo-100: #16294a;
-  --color-indigo-700: #8fbcf5;
-  --color-emerald-50: #0c2f2a;
-  --color-emerald-700: #6ee7b7;
-  --color-emerald-800: #a7f3d0;
-  --color-amber-50: #362611;
-  --color-amber-700: #fcd34d;
-  --color-amber-800: #fde68a;
 }
 
 /* iPhone and iPad zoom the page in when a focused field's text is under 16px. Outside a layer so it wins over text-sm. */
@@ -86,33 +36,16 @@
   }
 }
 
-.checkerboard {
-  background-color: #fff;
-  background-image:
-    linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
-    linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
-    linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
-  background-size: 20px 20px;
-  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
-}
-
-@layer components {
-  .container-x {
-    @apply mx-auto w-full max-w-[1172px] px-5 md:px-[50px];
-  }
-  .btn-primary {
-    @apply rounded-full bg-indigo-600 px-6 py-2.5 text-[15px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
-  }
-  .btn-secondary {
-    @apply rounded-full border border-accent px-5 py-2 text-[15px] text-slate-900 transition hover:bg-accent/10 disabled:opacity-50;
-  }
-  /* The wide display type of pixenor.com */
-  .heading {
-    font-family: var(--font-display);
-    font-stretch: 125%;
-    font-weight: 800;
-    line-height: 0.95;
-    letter-spacing: -0.05em;
+/* In "base", so that a theme can change it. */
+@layer base {
+  .checkerboard {
+    background-color: #fff;
+    background-image:
+      linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+      linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+      linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
   }
 }

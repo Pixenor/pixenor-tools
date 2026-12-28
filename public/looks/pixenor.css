@@ -1,3 +1,119 @@
+/* The Pixenor look: black on white, one blue, square corners, round buttons. */
+
+/*
+ * Colours, fonts and corners. page: behind everything. surface: cards. ink: panels that stay dark in both themes.
+ * The slate scale is for text and borders, and the indigo scale is the main colour.
+ */
+:root {
+  --font-sans: "Sofia Pro", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Obviously", "Archivo Variable", "Sofia Pro", sans-serif;
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  --color-ink: #141414;
+  --color-ink-soft: #262626;
+  --color-chip: #e6e7eb;
+  --color-accent: #5b9bff;
+  --color-slate-50: #f7f7f7;
+  --color-slate-100: #f2f2f2;
+  --color-slate-200: #d6d6d6;
+  --color-slate-300: #bdbdbd;
+  --color-slate-400: #8a8a8a;
+  --color-slate-500: #666666;
+  --color-slate-600: #555555;
+  --color-slate-700: #333333;
+  --color-slate-800: #262626;
+  --color-slate-900: #1a1a1a;
+  --color-indigo-50: #eff5fd;
+  --color-indigo-100: #dceaff;
+  --color-indigo-300: #9cc3ff;
+  --color-indigo-400: #75acfc;
+  --color-indigo-500: #5b9bff;
+  --color-indigo-600: #2f80ff;
+  --color-indigo-700: #1e63c7;
+  --radius-lg: 4px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+}
+
+/* Dark mode */
+.dark {
+  color-scheme: dark;
+  --color-page: #000000;
+  --color-surface: #111111;
+  --color-chip: #2a2a2a;
+  --color-slate-50: #1a1a1a;
+  --color-slate-100: #1f1f1f;
+  --color-slate-200: #333333;
+  --color-slate-300: #4d4d4d;
+  --color-slate-400: #808080;
+  --color-slate-500: #999999;
+  --color-slate-600: #a3a3a3;
+  --color-slate-700: #d4d4d4;
+  --color-slate-800: #e5e5e5;
+  --color-slate-900: #ffffff;
+  --color-indigo-50: #0d1420;
+  --color-indigo-100: #16294a;
+  --color-indigo-700: #8fbcf5;
+  --color-emerald-50: #0c2f2a;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-amber-50: #362611;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+}
+
+.container-x {
+  width: 100%;
+  max-width: 1172px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+@media (min-width: 768px) {
+  .container-x { padding-inline: 50px; }
+}
+
+.btn-primary {
+  border-radius: 999px;
+  background: var(--color-indigo-600);
+  padding: 10px 24px;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+  transition: filter 0.15s;
+}
+
+.btn-primary:hover { filter: brightness(1.1); }
+
+.btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.btn-secondary {
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  padding: 8px 20px;
+  color: var(--color-slate-900);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: background-color 0.15s;
+}
+
+.btn-secondary:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.btn-secondary:disabled { opacity: 0.5; }
+
+/* The wide display type of pixenor.com */
+.heading {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
 /* The words take turns: each one plays for the first sixth of a 12 second round, then rests in a state that still shows its
    effect. The words come from the admin panel, so --longest (letters in the longest one) keeps a long word on the screen. */
 .hero-words {
