@@ -10,9 +10,12 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.21d';
+const APP_VERSION = '2026.12.28';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.28': [
+    'New Keyboard design, in light and dark: it follows your phone\'s setting',
+  ],
   '2026.12.21d': [
     'Using this app on a computer? Your mouse and keyboard now work on the live screen: point, click, drag, scroll, and click the screen then type (needs AutoKeys 3.0.1 on the PC)',
   ],
@@ -68,6 +71,76 @@ async function updateApp() {
   } catch { /* reload anyway */ }
   location.reload();
 }
+
+// ---------- design ----------
+// Picked in admin.pixenor.com for everyone. Keyboard (keys.css) is the first one until another is picked.
+const LOOKS = ['keys', 'classic'];
+const lookOf = (v) => (LOOKS.includes(v) ? v : LOOKS[0]);
+let look = lookOf(localStorage.getItem('akLook'));
+function setLook(v) {
+  look = v;
+  document.documentElement.dataset.look = v;
+  localStorage.setItem('akLook', v);
+  // The phone's own bar at the top gets the colour of the page.
+  const bar = () => { $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); };
+  if (document.readyState === 'complete') bar(); else window.addEventListener('load', bar);
+}
+setLook(look);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setLook(look));
+async function loadLook() {
+  try {
+    const r = await fetch('https://pixenor.com/api/apps/', { cache: 'no-store', signal: timeout(8000) });
+    if (!r.ok) return;
+    const v = lookOf((await r.json()).phone);
+    if (v === look) return;
+    setLook(v);
+    if (S.tab === 'home' || !pc()) render(); // the other pages get the icons the next time they are drawn
+  } catch { /* keeps the last one */ }
+}
+// Line icons for the Keyboard design. Classic shows the emoji.
+const ICONS = {
+  '⚡': '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  '📁': '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  '📂': '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+  '🖥️': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  '💻': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  '✨': '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  '⟳': '<path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5M20 4v4.5h-4.5"/>',
+  '🔄': '<path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5M20 4v4.5h-4.5"/>',
+  '⚙️': '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  '📸': '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
+  '🎥': '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/>',
+  '🎬': '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/>',
+  '🧩': '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><path d="M6 8v8M11 6h9M11 12h6M11 18h9"/>',
+  '🔒': '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  '😴': '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  '⏻': '<path d="M12 3v9M6.3 6.5a8 8 0 1 0 11.4 0"/>',
+  '🔉': '<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6"/>',
+  '🔊': '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+  '🔇': '<path d="M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4"/>',
+  '⏯': '<path d="M4 5v14l9-7zM16 5v14M20 5v14"/>',
+  '⛶': '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  '🗔': '<rect x="3" y="7" width="13" height="12" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3"/>',
+  '⬆️': '<path d="M12 20V4M5 11l7-7 7 7"/>',
+  '⬇️': '<path d="M12 4v16M5 13l7 7 7-7"/>',
+  '＋': '<path d="M12 5v14M5 12h14"/>',
+  '➕': '<path d="M12 5v14M5 12h14"/>',
+  '−': '<path d="M5 12h14"/>',
+  '✕': '<path d="M6 6l12 12M18 6L6 18"/>',
+  '⌫': '<path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/>',
+  '🗑️': '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  '💽': '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13l2-8h10l2 8M17 16.5h.01"/>',
+  '🖼️': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 3-3 5 5"/><circle cx="16" cy="9" r="1.5"/>',
+  '📄': '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6"/>',
+  '📕': '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6"/>',
+  '📊': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/>',
+  '🎵': '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  '🗜️': '<path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/>',
+  '🔌': '<path d="M8 3v5M16 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+  '🖱️': '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/>',
+  '⌨️': '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
+};
+const ic = (e) => (look === 'keys' && ICONS[e] ? `<svg class="li" viewBox="0 0 24 24" aria-hidden="true">${ICONS[e]}</svg>` : e);
 
 // ---------- saved PCs ----------
 const LS = 'akRemote';
@@ -230,21 +303,21 @@ function render() {
   app.innerHTML = `<div class="shell">
     <div class="top">
       <button class="pc" data-act="pcSheet"><img src="icon-192.png" alt="" /><div style="min-width:0"><b>${esc(pc().name)}</b><span><i class="dot ${dot}"></i>${label}${store.pcs.length > 1 ? ' · <u>switch</u>' : ''}</span></div><i class="pc-caret">⌄</i></button>
-      <button class="icon-btn" data-act="refresh" aria-label="Refresh">⟳</button>
-      <button class="icon-btn" data-act="tab" data-v="more" aria-label="PC settings">⚙️</button>
+      <button class="icon-btn" data-act="refresh" aria-label="Refresh">${ic('⟳')}</button>
+      <button class="icon-btn" data-act="tab" data-v="more" aria-label="PC settings">${ic('⚙️')}</button>
     </div>
     <button id="updBar" class="upd-bar${newVersion ? '' : ' hidden'}" data-act="appUpdate">✨ A new version of the app is ready · <b>Update</b></button>
     <div class="main${S.tab === 'live' && S.conn === 'online' ? ' live-main' : ''}" id="main">${S.conn === 'online' || S.tab === 'more' ? tabView() : stateView()}</div>
     <nav class="nav">
       ${[['home', '⚡', 'Home'], ['files', '📁', 'Files'], ['live', '🖥️', 'Live PC'], ['ai', '✨', 'Assistant']].map(([k, i, t]) =>
-        `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><i>${i}</i>${t}</button>`).join('')}
+        `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><i>${ic(i)}</i>${t}</button>`).join('')}
     </nav>
   </div>`;
   if (S.tab === 'live' && S.conn === 'online') { startLive(); bindPad(); applyZoom(); if (snd.on) soundLoop(); }
 }
 function stateView() {
   if (S.conn === 'offline') {
-    return `<div class="state"><i>🔌</i><b>Can't reach ${esc(pc().name)}</b><p class="muted">${esc(S.error)}</p>
+    return `<div class="state"><i>${ic('🔌')}</i><b>Can't reach ${esc(pc().name)}</b><p class="muted">${esc(S.error)}</p>
       <button class="btn primary" data-act="refresh">Try again</button></div>`;
   }
   return `<div class="state"><span class="spin"></span><p class="muted">Connecting to your PC…</p></div>`;
@@ -305,7 +378,7 @@ function filesView() {
   const chips = [...(info.places || []).map((p) => [p.name, p.path]), ...(info.drives || []).map((d) => [d.replace(/\\$/, ''), d])];
   const list = S.loading ? '<div class="empty"><span class="spin"></span></div>'
     : S.items.length ? S.items.map((it, i) => `<div class="item-wrap"><button class="item" data-act="item" data-i="${i}">
-        <span class="ic">${!it.dir && EXT.img.test(it.name) && it.size < 40e6 ? `<img loading="lazy" src="${esc(url('thumb', { p: it.path }))}" alt="" onerror="this.replaceWith('🖼️')" />` : fileIcon(it)}</span>
+        <span class="ic">${!it.dir && EXT.img.test(it.name) && it.size < 40e6 ? `<img loading="lazy" src="${esc(url('thumb', { p: it.path }))}" alt="" onerror="this.outerHTML = ic('🖼️')" />` : ic(fileIcon(it))}</span>
         <span class="tx"><b>${esc(it.name)}</b><span>${it.dir ? (S.search ? esc(it.path) : 'Folder') : esc(size(it.size) + (it.mtime ? ' · ' + when(it.mtime) : '') + (S.search ? ' · ' + it.path.replace(/\\[^\\]*$/, '') : ''))}</span></span>
         ${it.dir ? '<span class="go">›</span>' : ''}</button>${it.dir ? `<button class="more-btn" data-act="itemMore" data-i="${i}" aria-label="More">⋯</button>` : ''}</div>`).join('')
       : `<div class="empty">${S.search ? 'Nothing found' : 'Empty folder'}</div>`;
@@ -314,10 +387,10 @@ function filesView() {
     </div>
     <div class="chips">${chips.map(([n, p]) => `<button class="chip ${S.path === p ? 'on' : ''}" data-act="open" data-p="${esc(p)}">${esc(n)}</button>`).join('')}</div>
     ${S.search ? `<div class="crumbs"><button class="btn" data-act="clearSearch">← Back</button><span class="path">Results for “${esc(S.search)}”${S.path ? ' in ' + esc(S.path) : ''}</span></div>`
-      : `<div class="crumbs">${S.path ? `<button class="btn" data-act="open" data-p="${esc(S.parent)}">↑ Up</button>` : ''}<span class="path"><span dir="ltr">${esc(S.path || 'This PC')}</span></span>${S.path ? '<button class="btn sm" data-act="newFolder">📁＋ New folder</button>' : ''}</div>`}
+      : `<div class="crumbs">${S.path ? `<button class="btn" data-act="open" data-p="${esc(S.parent)}">↑ Up</button>` : ''}<span class="path"><span dir="ltr">${esc(S.path || 'This PC')}</span></span>${S.path ? `<button class="btn sm" data-act="newFolder">${ic('📁')} New folder</button>` : ''}</div>`}
     <div class="list">${list}</div>
     <div id="upBox" class="card hidden" style="margin-top:12px"><div id="upText" class="small"></div><div class="progress"><div id="upBar"></div></div></div>
-    <button class="fab" data-act="upload" aria-label="Send files to the PC">＋</button>
+    <button class="fab" data-act="upload" aria-label="Send files to the PC">${ic('＋')}</button>
     <input type="file" id="upFile" multiple class="hidden" />`;
 }
 async function openPath(p) {
@@ -425,13 +498,13 @@ function liveView() {
       <div class="live-in" id="liveIn"><img id="liveImg" alt="" /></div>
       <div class="tag" id="liveTag">Connecting…</div>
       <div class="tag kbd-tag hidden" id="kbdTag">⌨️ Your keyboard types on the PC · click outside to stop</div>
-      <button class="snd${snd.on ? ' on' : ''}" id="sndBtn" data-act="sound" aria-label="PC sound">${snd.on ? '🔊' : '🔇'}</button>
+      <button class="snd${snd.on ? ' on' : ''}" id="sndBtn" data-act="sound" aria-label="PC sound">${ic(snd.on ? '🔊' : '🔇')}</button>
       <div class="live-ctl">
-        <button class="icon-btn" data-act="zoomOut" aria-label="Zoom out">−</button>
+        <button class="icon-btn" data-act="zoomOut" aria-label="Zoom out">${ic('−')}</button>
         <span class="zl" id="zoomLbl">${Math.round(S.zoom * 100)}%</span>
-        <button class="icon-btn" data-act="zoomIn" aria-label="Zoom in">＋</button>
-        <button class="icon-btn" data-act="shot" aria-label="Screenshot">📸</button>
-        <button class="icon-btn" data-act="full" aria-label="Exit full screen">✕</button>
+        <button class="icon-btn" data-act="zoomIn" aria-label="Zoom in">${ic('＋')}</button>
+        <button class="icon-btn" data-act="shot" aria-label="Screenshot">${ic('📸')}</button>
+        <button class="icon-btn" data-act="full" aria-label="Exit full screen">${ic('✕')}</button>
       </div>
     </div>
     ${remoteView()}`;
@@ -469,7 +542,7 @@ function startLive() {
 const snd = { on: false, ctx: null, run: 0, next: 0, rate: 32000 };
 async function soundToggle() {
   snd.on = !snd.on;
-  const b = $('#sndBtn'); if (b) { b.textContent = snd.on ? '🔊' : '🔇'; b.classList.toggle('on', snd.on); }
+  const b = $('#sndBtn'); if (b) { b.innerHTML = ic(snd.on ? '🔊' : '🔇'); b.classList.toggle('on', snd.on); }
   if (!snd.on) { snd.run++; if (snd.ctx) snd.ctx.suspend().catch(() => {}); return; }
   try {
     if (!snd.ctx) snd.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -493,7 +566,7 @@ async function soundLoop() {
       fails = 0;
     } catch (e) {
       if (e.message === 'old' || ++fails > 6) {
-        if (run === snd.run) { snd.on = false; const b = $('#sndBtn'); if (b) { b.textContent = '🔇'; b.classList.remove('on'); } }
+        if (run === snd.run) { snd.on = false; const b = $('#sndBtn'); if (b) { b.innerHTML = ic('🔇'); b.classList.remove('on'); } }
         toast(e.message === 'old' ? 'Update AutoKeys on the PC to hear its sound' : 'Could not get the PC sound', true);
         return;
       }
@@ -559,6 +632,8 @@ const TILES = [
   ['steps', '🧩', 'Many steps'], ['lock', '🔒', 'Lock'], ['sleep', '😴', 'Sleep'],
   ['restart', '🔄', 'Restart'], ['shutdown', '⏻', 'Shut down'],
 ];
+// Key colours in the Keyboard design
+const TILE_COLORS = { shot: 'sky', rec: 'sky', open: 'green', steps: 'lime' };
 const POWER = ['shutdown', 'restart', 'sleep'];
 const MEDIA_KEYS = [['voldown', '🔉', 'Vol −'], ['mute', '🔇', 'Mute'], ['volup', '🔊', 'Vol +']];
 const skipIcon = (back) => `<svg class="skip" viewBox="0 0 24 24" aria-hidden="true"${back ? '' : ' style="transform:scaleX(-1)"'}><path d="M12 4a8 8 0 1 1-7.4 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.2 3.6l1.4 5.6 5.4-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="16" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor"${back ? '' : ' transform="scale(-1,1) translate(-24,0)"'}>5</text></svg>`;
@@ -570,16 +645,16 @@ function shortcuts() { const p = pc(); return (p && Array.isArray(p.short)) ? p.
 function setShortcuts(list) { const p = pc(); if (!p) return; p.short = list; saveStore(); }
 function shortInfo(id) {
   const [type, k] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
-  if (type === 'tile') { const t = TILES.find((x) => x[0] === k); return t && { icon: t[1], label: t[2], attrs: `data-act="do" data-v="${k}"`, warn: POWER.includes(k), group: 'PC' }; }
+  if (type === 'tile') { const t = TILES.find((x) => x[0] === k); return t && { icon: t[1], label: t[2], attrs: `data-act="do" data-v="${k}"`, warn: POWER.includes(k), color: TILE_COLORS[k], group: 'PC' }; }
   if (type === 'key') { const t = [...MEDIA_KEYS, ...VIDEO_KEYS].find((x) => x[0] === k); return t && { icon: t[1], label: t[2], attrs: `data-act="key" data-v="${k}"`, group: MEDIA_KEYS.includes(t) ? 'Media' : 'Video player' }; }
-  if (type === 'ak') { const a = (S.keys || []).find((x) => x.id === k); return a ? { icon: '⚡', label: a.title, attrs: `data-act="runKey" data-id="${esc(k)}"`, group: 'Your AutoKeys' } : null; }
+  if (type === 'ak') { const a = (S.keys || []).find((x) => x.id === k); return a ? { icon: '⚡', color: 'orange', label: a.title, attrs: `data-act="runKey" data-id="${esc(k)}"`, group: 'Your AutoKeys' } : null; }
   return null;
 }
 function shortGrid() {
   const items = shortcuts().map((id) => [id, shortInfo(id)]).filter(([, x]) => x);
   return `<div class="h2row"><h2>Shortcuts</h2><button class="link" data-act="editShort">✎ Edit</button></div>
-    <div class="tiles">${items.map(([, x]) => `<button class="tile${x.warn ? ' warn' : ''}" ${x.attrs}><i>${x.icon}</i><span>${esc(x.label)}</span></button>`).join('')}
-    <button class="tile add" data-act="editShort"><i>＋</i><span>Add</span></button></div>`;
+    <div class="tiles">${items.map(([, x]) => `<button class="tile${x.warn ? ' warn' : ''} t-${x.color || 'plain'}" ${x.attrs}><i>${ic(x.icon)}</i><span>${esc(x.label)}</span></button>`).join('')}
+    <button class="tile add" data-act="editShort"><i>${ic('＋')}</i><span>Add</span></button></div>`;
 }
 function shortSheet() {
   const cur = shortcuts().filter((id) => shortInfo(id));
@@ -591,9 +666,9 @@ function shortSheet() {
     <p class="muted small">They show on Home in this order. Hold ☰ and drag up or down to move one.</p>
     <div class="list" id="shortList">${cur.length ? cur.map((id, i) => { const x = shortInfo(id); return `<div class="item key" data-id="${esc(id)}">
       <span class="drag" aria-label="Drag to move">☰</span>
-      <span class="ic">${x.icon}</span><span class="tx"><b>${esc(x.label)}</b><span>${esc(x.group)}</span></span>
+      <span class="ic">${ic(x.icon)}</span><span class="tx"><b>${esc(x.label)}</b><span>${esc(x.group)}</span></span>
       <button class="btn sm danger" data-act="shortDel" data-i="${i}" aria-label="Remove">✕</button></div>`; }).join('') : '<div class="empty">No shortcuts. Add some below.</div>'}</div>
-    ${Object.entries(groups).map(([g, list]) => `<h2>Add: ${esc(g)}</h2><div class="chips">${list.map(([id, x]) => `<button class="chip" data-act="shortAdd" data-v="${esc(id)}">${x.icon} ${esc(x.label)}</button>`).join('')}</div>`).join('')}
+    ${Object.entries(groups).map(([g, list]) => `<h2>Add: ${esc(g)}</h2><div class="chips">${list.map(([id, x]) => `<button class="chip" data-act="shortAdd" data-v="${esc(id)}">${ic(x.icon)} ${esc(x.label)}</button>`).join('')}</div>`).join('')}
     <div class="acts"><button class="btn" data-act="shortReset">Reset</button><button class="btn primary" data-act="closeSheet">Done</button></div>`);
   bindDrag($('#shortList'), (ids) => { setShortcuts(ids); render(); });
 }
@@ -634,7 +709,7 @@ function homeView() {
   const mins = [1, 5, 10, 15, 30, 60, 120];
   const ak = keys == null ? '<div class="empty"><span class="spin"></span></div>'
     : keys.length ? keys.map((k) => `<div class="item key">
-        <span class="ic">⚡</span>
+        <span class="ic">${ic('⚡')}</span>
         <span class="tx"><b>${esc(k.title)}</b>${k.trigger && k.trigger !== k.title ? `<span>${esc(k.trigger)}</span>` : ''}</span>
         <button class="btn sm ${S.later ? '' : 'primary'}" data-act="runKey" data-id="${esc(k.id)}">${S.later ? '⏱ ' + esc(laterText()) : '▶ Run'}</button></div>`).join('')
       : '<div class="empty">No AutoKeys yet. Ask the Assistant to make one, or make some in AutoKeys on the PC.</div>';
@@ -744,18 +819,18 @@ function pickerRender() {
     body = S.apps == null ? '<div class="empty"><span class="spin"></span><p class="muted small">Finding the apps on your PC…</p></div>'
       : `<input class="field" id="pickQ" type="search" placeholder="Search apps" value="${esc(P.q)}" />
         <div class="list pick-list">${S.apps.map((a, i) => `<button class="item" data-act="pickApp" data-i="${i}" data-name="${esc(a.name.toLowerCase())}">
-          <span class="ic">${a.icon ? `<img src="${esc(a.icon)}" alt="" />` : '🧩'}</span><span class="tx"><b>${esc(a.name)}</b></span><span class="go">▶</span></button>`).join('') || '<div class="empty">No apps found</div>'}</div>`;
+          <span class="ic">${a.icon ? `<img src="${esc(a.icon)}" alt="" />` : ic('🧩')}</span><span class="tx"><b>${esc(a.name)}</b></span><span class="go">▶</span></button>`).join('') || '<div class="empty">No apps found</div>'}</div>`;
   } else if (P.tab === 'folders') {
     const info = S.info || {};
     if (!P.path) {
       const roots = [...(info.places || []).map((p) => [p.name, p.path]), ...(info.drives || []).map((d) => ['Drive ' + d.replace(/\\$/, ''), d])];
-      body = `<div class="list pick-list">${roots.map(([n, p]) => `<button class="item" data-act="pickDir" data-p="${esc(p)}"><span class="ic">${/^[A-Z]:\\$/.test(p) ? '💽' : '📁'}</span><span class="tx"><b>${esc(n)}</b></span><span class="go">›</span></button>`).join('')}</div>`;
+      body = `<div class="list pick-list">${roots.map(([n, p]) => `<button class="item" data-act="pickDir" data-p="${esc(p)}"><span class="ic">${/^[A-Z]:\\$/.test(p) ? ic('💽') : ic('📁')}</span><span class="tx"><b>${esc(n)}</b></span><span class="go">›</span></button>`).join('')}</div>`;
     } else {
       const dirs = (P.items || []).filter((x) => x.dir);
       body = `<div class="crumbs"><button class="btn" data-act="pickDir" data-p="${esc(P.parent || '')}">↑ Up</button><span class="path"><span dir="ltr">${esc(P.path)}</span></span></div>
         <button class="btn primary block" data-act="pickOpenDir" data-p="${esc(P.path)}">📂 Open this folder on the PC</button>
         <div class="list pick-list">${P.items == null ? '<div class="empty"><span class="spin"></span></div>'
-          : dirs.map((d) => `<button class="item" data-act="pickDir" data-p="${esc(d.path)}"><span class="ic">📁</span><span class="tx"><b>${esc(d.name)}</b></span><span class="go">›</span></button>`).join('') || '<div class="empty">No folders inside</div>'}</div>`;
+          : dirs.map((d) => `<button class="item" data-act="pickDir" data-p="${esc(d.path)}"><span class="ic">${ic('📁')}</span><span class="tx"><b>${esc(d.name)}</b></span><span class="go">›</span></button>`).join('') || '<div class="empty">No folders inside</div>'}</div>`;
     }
   } else {
     const quick = [['YouTube', 'https://www.youtube.com'], ['Google', 'https://www.google.com'], ['Facebook', 'https://www.facebook.com'], ['Gmail', 'https://mail.google.com']];
@@ -795,7 +870,7 @@ function stepsSheet() {
     <div class="list steps">${st.map((a, i) => `<div class="item"><span class="ic">${i + 1}</span><span class="tx"><b>${esc(actionLabel(a))}</b></span>
       ${i ? `<button class="btn sm" data-act="stepUp" data-i="${i}" aria-label="Move up">↑</button>` : ''}<button class="btn sm danger" data-act="stepDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('') || '<div class="empty">No steps yet. Tap below to add.</div>'}</div>
     <h2>Add a step</h2>
-    <div class="tiles">${STEP_KINDS.map(([k, i, t]) => `<button class="tile" data-act="stepAdd" data-v="${k}"><i>${i}</i><span>${t}</span></button>`).join('')}</div>
+    <div class="tiles">${STEP_KINDS.map(([k, i, t]) => `<button class="tile" data-act="stepAdd" data-v="${k}"><i>${ic(i)}</i><span>${t}</span></button>`).join('')}</div>
     <div class="acts"><button class="btn primary" data-act="stepsGo" ${st.length ? '' : 'disabled'}>${S.later ? '⏱ Schedule ' + esc(laterText()) : '▶ Do it now'}${st.length ? ` (${st.length} step${st.length > 1 ? 's' : ''})` : ''}</button>
     <button class="btn" data-act="closeSheet">Close</button></div>`);
 }
@@ -804,7 +879,7 @@ function stepAdd(k) {
   if (k === 'open') { openPicker((a) => { S.steps.push(a); stepsSheet(); }); return; }
   if (k === 'autokey') {
     const show = () => sheet(`<h3>⚡ Pick an AutoKey</h3><div class="list pick-list">${S.keys == null ? '<div class="empty"><span class="spin"></span></div>'
-      : S.keys.map((x, i) => `<button class="item" data-act="stepKey" data-i="${i}"><span class="ic">⚡</span><span class="tx"><b>${esc(x.title)}</b></span><span class="go">＋</span></button>`).join('') || '<div class="empty">No AutoKeys yet</div>'}</div>
+      : S.keys.map((x, i) => `<button class="item" data-act="stepKey" data-i="${i}"><span class="ic">${ic('⚡')}</span><span class="tx"><b>${esc(x.title)}</b></span><span class="go">＋</span></button>`).join('') || '<div class="empty">No AutoKeys yet</div>'}</div>
       <div class="acts"><button class="btn" data-act="stepsBack">Back</button></div>`);
     show();
     if (S.keys == null) api('keys').then((j) => { S.keys = j.items; }, () => { S.keys = []; }).then(show);
@@ -821,7 +896,7 @@ const VK = {
   enter: [0x0D], back: [0x08], alttab: [0x12, 0x09], fs: [0x7A], close: [0x12, 0x73], desk: [0x5B, 0x44],
 };
 function remoteView() {
-  const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
+  const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${ic(i)}</i>${t}</button>`;
   const o = S.keysOpen;
   return `<button class="media-pull" data-act="keysToggle" id="keysBtn">${keysLabel()}</button>
     <div class="keys-panel${o ? '' : ' hidden'}" id="keysPanel">${liveTools()}${typeBox()}${mediaKeys()}</div>
@@ -829,13 +904,13 @@ function remoteView() {
     <div class="pad-lr${o ? ' hidden' : ''}" id="padLr"><button id="btnL" aria-label="Left click (hold to drag)">Left</button><button id="btnR" aria-label="Right click">Right</button></div>`;
 }
 function typeBox() {
-  const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
+  const b = (k, i, t, cls) => `<button class="btn key${cls ? ' ' + cls : ''}" data-act="key" data-v="${k}"><i>${ic(i)}</i>${t}</button>`;
   return `<h2>Type on the PC</h2>
     <div class="row"><input class="field" id="typeIn" placeholder="Type here…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" /><button class="btn primary" data-act="key" data-v="enter">↵ Enter</button></div>
     <div class="keys two" style="margin-top:8px">${b('close', '✕', 'Close window', 'danger')}${b('back', '⌫', 'Backspace')}</div>`;
 }
 function mediaKeys() {
-  const b = ([k, i, t]) => `<button class="btn key" data-act="key" data-v="${k}"><i>${i}</i>${t}</button>`;
+  const b = ([k, i, t]) => `<button class="btn key" data-act="key" data-v="${k}"><i>${ic(i)}</i>${t}</button>`;
   return `<h2>Video player keys</h2>
     <div class="keys">${VIDEO_KEYS.map(b).join('')}</div>
     <h2>Volume</h2>
@@ -845,14 +920,14 @@ function mediaView() {
   return mediaKeys() + '<p class="muted small" style="margin-top:12px"></p>';
 }
 // Type & media keys open in the touchpad's place (the live screen stays); the button then says Touchpad.
-const keysLabel = () => (S.keysOpen ? '🖱️ Touchpad <span>⌄</span>' : '⌨️ Type &amp; media keys <span>⌃</span>');
+const keysLabel = () => (S.keysOpen ? ic('🖱️') + ' Touchpad <span>⌄</span>' : ic('⌨️') + ' Type &amp; media keys <span>⌃</span>');
 function liveTools() {
   return `<h2 style="margin-top:4px">Live screen</h2>
     <div class="keys four">
-      <button class="btn key" data-act="zoomOut"><i>−</i>Zoom out</button>
-      <button class="btn key" data-act="zoomIn"><i>＋</i>Zoom in</button>
-      <button class="btn key" data-act="shot"><i>📸</i>Screenshot</button>
-      <button class="btn key" data-act="full"><i>⛶</i>Full view</button>
+      <button class="btn key" data-act="zoomOut"><i>${ic('−')}</i>Zoom out</button>
+      <button class="btn key" data-act="zoomIn"><i>${ic('＋')}</i>Zoom in</button>
+      <button class="btn key" data-act="shot"><i>${ic('📸')}</i>Screenshot</button>
+      <button class="btn key" data-act="full"><i>${ic('⛶')}</i>Full view</button>
     </div>`;
 }
 function keysToggle() {
@@ -1123,11 +1198,11 @@ function aiView() {
         <button class="btn sm" data-act="runKey" data-id="${esc(a.id)}">▶ Run now</button></div>`).join('')}
         ${(m.problems || []).length ? `<div class="small" style="color:var(--bad)">${m.problems.map(esc).join('<br>')}</div>` : ''}</div>`).join('');
   return `<div class="chat">
-    <div class="chat-log" id="chatLog">${msgs || `<div class="chat-hi"><b>✨ Assistant</b><p class="muted">Tell me what your PC should do, in Bangla, Banglish or English. I make the AutoKey on your PC, and you can run it from here.</p>
+    <div class="chat-log" id="chatLog">${msgs || `<div class="chat-hi"><b>${look === 'keys' ? '' : '✨ '}Assistant</b><p class="muted">Tell me what your PC should do, in Bangla, Banglish or English. I make the AutoKey on your PC, and you can run it from here.</p>
       <div class="chips col">${AI_IDEAS.map((t) => `<button class="chip" data-act="aiChip">${esc(t)}</button>`).join('')}</div></div>`}
       ${S.chatBusy ? '<div class="msg ai"><span class="spin sm"></span> Thinking… (the PC is making it)</div>' : ''}</div>
     <div class="chat-in">
-      ${S.chat.length ? '<button class="icon-btn" data-act="aiNew" aria-label="New chat">＋</button>' : ''}
+      ${S.chat.length ? `<button class="icon-btn" data-act="aiNew" aria-label="New chat">${ic('＋')}</button>` : ''}
       <textarea id="aiText" rows="1" placeholder="Write what the PC should do" ${S.chatBusy ? 'disabled' : ''}></textarea>
       <button class="btn primary" data-act="aiSend" ${S.chatBusy ? 'disabled' : ''}>Send</button>
     </div></div>`;
@@ -1152,18 +1227,18 @@ async function aiSend() {
 
 // ---------- PC (more) ----------
 function moreView() {
-  const others = store.pcs.map((p, i) => i === store.cur ? '' : `<button class="item" data-act="switch" data-i="${i}"><span class="ic">💻</span><span class="tx"><b>${esc(p.name)}</b><span>Switch to this PC</span></span></button>`).join('');
+  const others = store.pcs.map((p, i) => i === store.cur ? '' : `<button class="item" data-act="switch" data-i="${i}"><span class="ic">${ic('💻')}</span><span class="tx"><b>${esc(p.name)}</b><span>Switch to this PC</span></span></button>`).join('');
   const i = S.info;
-  return `<div class="card pc-card"><div class="grow"><b>💻 ${esc(pc().name)}</b><div class="muted small">${i ? `Windows user ${esc(i.user)} · AutoKeys ${esc(i.version)}` : esc(S.error || 'Not connected')}</div></div>
-      <button class="forget-btn" data-act="forget" aria-label="Forget this PC" title="Forget this PC">🗑️</button></div>
+  return `<div class="card pc-card"><div class="grow"><b>${look === 'keys' ? '' : '💻 '}${esc(pc().name)}</b><div class="muted small">${i ? `Windows user ${esc(i.user)} · AutoKeys ${esc(i.version)}` : esc(S.error || 'Not connected')}</div></div>
+      <button class="forget-btn" data-act="forget" aria-label="Forget this PC" title="Forget this PC">${ic('🗑️')}</button></div>
     ${others ? `<h2>Other PCs</h2><div class="list">${others}</div>` : ''}
     <h2>This phone</h2>
     <div class="list">
-      <button class="item" data-act="addPc"><span class="ic">➕</span><span class="tx"><b>Connect another PC</b></span></button>
+      <button class="item" data-act="addPc"><span class="ic">${ic('➕')}</span><span class="tx"><b>Connect another PC</b></span></button>
     </div>
     <h2>App</h2>
     <div class="list">
-      <button class="item" data-act="${newVersion ? 'appUpdate' : 'appCheck'}"><span class="ic">🔄</span><span class="tx"><b>${newVersion ? 'Update the app now' : 'Check for updates'}</b><span>Version ${APP_VERSION}${newVersion ? ' · new: ' + esc(newVersion) : ''}</span></span></button>
+      <button class="item" data-act="${newVersion ? 'appUpdate' : 'appCheck'}"><span class="ic">${ic('🔄')}</span><span class="tx"><b>${newVersion ? 'Update the app now' : 'Check for updates'}</b><span>Version ${APP_VERSION}${newVersion ? ' · new: ' + esc(newVersion) : ''}</span></span></button>
     </div>
     ${installHint()}
     <p class="muted small" style="margin-top:18px">Files you send from the phone go to the open folder, or to Downloads\\From phone. Screenshots and recordings are kept in Pictures\\AutoKeys Phone on the PC.</p>`;
@@ -1172,14 +1247,18 @@ function moreView() {
 // Tap the PC name at the top: pick another PC in one tap.
 function pcSheet() {
   sheet(`<h3>Your PCs</h3><div class="list">${store.pcs.map((p, i) => `<button class="item" data-act="switch" data-i="${i}">
-      <span class="ic">💻</span><span class="tx"><b>${esc(p.name)}</b><span>${i === store.cur ? (S.conn === 'online' ? '● Connected now' : 'This one') : 'Tap to switch'}</span></span>${i === store.cur ? '<span class="go">✓</span>' : ''}</button>`).join('')}
-      <button class="item" data-act="addPc"><span class="ic">➕</span><span class="tx"><b>Connect another PC</b></span></button>
-      <button class="item" data-act="tab" data-v="more"><span class="ic">⚙️</span><span class="tx"><b>PC settings</b></span></button></div>
+      <span class="ic">${ic('💻')}</span><span class="tx"><b>${esc(p.name)}</b><span>${i === store.cur ? (S.conn === 'online' ? '● Connected now' : 'This one') : 'Tap to switch'}</span></span>${i === store.cur ? '<span class="go">✓</span>' : ''}</button>`).join('')}
+      <button class="item" data-act="addPc"><span class="ic">${ic('➕')}</span><span class="tx"><b>Connect another PC</b></span></button>
+      <button class="item" data-act="tab" data-v="more"><span class="ic">${ic('⚙️')}</span><span class="tx"><b>PC settings</b></span></button></div>
     <div class="acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
 }
 
 // ---------- sheet / confirm ----------
-function sheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); $('#sheetCard').scrollTop = 0; }
+function sheet(html) {
+  // Keyboard has no emoji in its titles.
+  if (look === 'keys') html = html.replace(/^(\s*<h3>)(\p{Extended_Pictographic}\uFE0F?) /u, '$1');
+  $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); $('#sheetCard').scrollTop = 0;
+}
 function closeSheet() { $('#sheet').classList.add('hidden'); $('#sheetCard').innerHTML = ''; }
 function ask(title, text, yes) {
   return new Promise((resolve) => {
@@ -1329,7 +1408,8 @@ function start() {
   if (m) { addPair(m[1]); history.replaceState(null, '', location.pathname + location.search); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   checkAppUpdate();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
+  loadLook();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkAppUpdate(); loadLook(); } });
   start();
   whatsNew();
 }());
