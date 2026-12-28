@@ -1,21 +1,51 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/figtree";
 
-.checkerboard {
-  background-color: #fff;
-  background-image:
-    linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
-    linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
-    linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
-  background-size: 20px 20px;
-  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+/*
+ * The fonts of pixenor.com. They are commercial, so the files are not in this public repository: they sit only on the
+ * server, in tools.pixenor.com/fonts/. Without them (GitHub Pages, local) the free Figtree and Archivo are used.
+ */
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_Light.woff2") format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Sofia Pro"; src: url("https://tools.pixenor.com/fonts/SofiaPro_Bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+@font-face { font-family: "Obviously"; src: url("https://tools.pixenor.com/fonts/ObviouslyDemo_WideBold.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Colours, corners, fonts, buttons and the hero are in public/looks/, one plain CSS file per theme. index.html loads the one that
+ * was chosen in the admin panel, in the "components" layer. Tailwind only needs to know the names that it does not have itself.
+ */
+@theme {
+  --font-display: sans-serif;
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  --color-ink: #141414;
+  --color-ink-soft: #262626;
+  --color-chip: #e6e7eb;
+  --color-accent: #5b9bff;
 }
 
-@layer components {
-  .btn-primary {
-    @apply rounded-xl bg-gradient-to-r from-indigo-600 to-pink-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
+/* iPhone and iPad zoom the page in when a focused field's text is under 16px. Outside a layer so it wins over text-sm. */
+@media (pointer: coarse) {
+  input, select, textarea {
+    font-size: 16px;
   }
-  .btn-secondary {
-    @apply rounded-xl bg-white px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-100 disabled:opacity-50;
+}
+
+/* In "base", so that a theme can change it. */
+@layer base {
+  .checkerboard {
+    background-color: #fff;
+    background-image:
+      linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+      linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+      linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
   }
 }

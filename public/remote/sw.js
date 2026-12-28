@@ -1,7 +1,7 @@
 // AutoKeys Remote: keeps the app itself available offline. Requests to the PC and the
 // address book are never cached.
-const CACHE = 'ak-remote-v18';
-const SHELL = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'ak-remote-v20';
+const SHELL = ['./', './index.html', './app.js', './style.css', './keys.css', './fonts/figtree-latin-wght.woff2', './fonts/archivo-latin-wdth.woff2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

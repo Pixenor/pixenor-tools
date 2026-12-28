@@ -7,7 +7,7 @@ export default function Progress({ label, pct }: { label: string; pct?: number }
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-slate-200">
         <div
-          className={`h-full bg-gradient-to-r from-indigo-600 to-pink-500 transition-all ${pct === undefined ? "w-1/3 animate-pulse" : ""}`}
+          className={`h-full bg-accent transition-all ${pct === undefined ? "w-1/3 animate-pulse" : ""}`}
           style={pct !== undefined ? { width: `${pct}%` } : undefined}
         />
       </div>

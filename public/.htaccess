@@ -1,0 +1,5 @@
+# Apache/LiteSpeed hosts (tools.pixenor.com). GitHub Pages ignores this file.
+AddType application/wasm .wasm
+AddType application/manifest+json .webmanifest
+AddType text/javascript .mjs
+ErrorDocument 404 /404.html

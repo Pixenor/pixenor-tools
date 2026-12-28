@@ -1,0 +1,292 @@
+/* The Pixenor look: black on white, one blue, square corners, round buttons. */
+
+/*
+ * Colours, fonts and corners. page: behind everything. surface: cards. ink: panels that stay dark in both themes.
+ * The slate scale is for text and borders, and the indigo scale is the main colour.
+ */
+:root {
+  --font-sans: "Sofia Pro", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Obviously", "Archivo Variable", "Sofia Pro", sans-serif;
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  --color-ink: #141414;
+  --color-ink-soft: #262626;
+  --color-chip: #e6e7eb;
+  --color-accent: #5b9bff;
+  --color-slate-50: #f7f7f7;
+  --color-slate-100: #f2f2f2;
+  --color-slate-200: #d6d6d6;
+  --color-slate-300: #bdbdbd;
+  --color-slate-400: #8a8a8a;
+  --color-slate-500: #666666;
+  --color-slate-600: #555555;
+  --color-slate-700: #333333;
+  --color-slate-800: #262626;
+  --color-slate-900: #1a1a1a;
+  --color-indigo-50: #eff5fd;
+  --color-indigo-100: #dceaff;
+  --color-indigo-300: #9cc3ff;
+  --color-indigo-400: #75acfc;
+  --color-indigo-500: #5b9bff;
+  --color-indigo-600: #2f80ff;
+  --color-indigo-700: #1e63c7;
+  --radius-lg: 4px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+}
+
+/* Dark mode */
+.dark {
+  color-scheme: dark;
+  --color-page: #000000;
+  --color-surface: #111111;
+  --color-chip: #2a2a2a;
+  --color-slate-50: #1a1a1a;
+  --color-slate-100: #1f1f1f;
+  --color-slate-200: #333333;
+  --color-slate-300: #4d4d4d;
+  --color-slate-400: #808080;
+  --color-slate-500: #999999;
+  --color-slate-600: #a3a3a3;
+  --color-slate-700: #d4d4d4;
+  --color-slate-800: #e5e5e5;
+  --color-slate-900: #ffffff;
+  --color-indigo-50: #0d1420;
+  --color-indigo-100: #16294a;
+  --color-indigo-700: #8fbcf5;
+  --color-emerald-50: #0c2f2a;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-amber-50: #362611;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+}
+
+.container-x {
+  width: 100%;
+  max-width: 1172px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+@media (min-width: 768px) {
+  .container-x { padding-inline: 50px; }
+}
+
+.btn-primary {
+  border-radius: 999px;
+  background: var(--color-indigo-600);
+  padding: 10px 24px;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+  transition: filter 0.15s;
+}
+
+.btn-primary:hover { filter: brightness(1.1); }
+
+.btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.btn-secondary {
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  padding: 8px 20px;
+  color: var(--color-slate-900);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: background-color 0.15s;
+}
+
+.btn-secondary:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.btn-secondary:disabled { opacity: 0.5; }
+
+/* The wide display type of pixenor.com */
+.heading {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+/* The words take turns: each one plays for the first sixth of a 12 second round, then rests in a state that still shows its
+   effect. The words come from the admin panel, so --longest (letters in the longest one) keeps a long word on the screen. */
+.hero-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.42em 0.35em;
+  /* Two words a row, and three on wide screens */
+  font-size: min(8.6vw, (100vw - 40px) / (var(--longest) * 0.85));
+  line-height: 1;
+}
+@media (min-width: 1024px) {
+  .hero-words { font-size: min(6.4vw, 72px, (min(100vw, 1172px) - 100px) / (var(--longest) * 0.85)); }
+}
+.hero-word {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  padding: 0.12em 0.14em 0.2em;
+  border-radius: 4px;
+  outline-offset: 6px;
+}
+.hero-word i,
+.hero-letter,
+.hero-page {
+  animation: 12s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--turn) * 2s + 0.6s) infinite;
+}
+.hero-word i {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Crop: a frame with four corner handles closes in on the word. */
+.hero-crop-frame {
+  --c: var(--color-accent);
+  --l: 0.24em;
+  --w: 0.06em;
+  inset: 0;
+  border: 1px dashed color-mix(in srgb, var(--c) 60%, transparent);
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--w), linear-gradient(var(--c) 0 0) 0 0 / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--w), linear-gradient(var(--c) 0 0) 100% 0 / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--w), linear-gradient(var(--c) 0 0) 0 100% / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--w), linear-gradient(var(--c) 0 0) 100% 100% / var(--w) var(--l);
+  background-repeat: no-repeat;
+  animation-name: hero-crop !important;
+}
+@keyframes hero-crop {
+  0%, 16%, 100% { inset: 0; }
+  5% { inset: -0.16em -0.2em; }
+  10% { inset: 0.02em 38% 0.1em 0.04em; }
+}
+
+/* Blur: a frosted lens slides over the letters. */
+.hero-lens {
+  top: 0.02em;
+  bottom: 0.08em;
+  left: 52%;
+  width: 46%;
+  border-radius: 0.14em;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  -webkit-backdrop-filter: blur(0.09em);
+  backdrop-filter: blur(0.09em);
+  animation-name: hero-lens !important;
+}
+@keyframes hero-lens {
+  0%, 16%, 100% { left: 52%; }
+  8% { left: 2%; }
+}
+
+/* Cut out: the coloured background is wiped away, leaving the checkerboard of a transparent picture. */
+.hero-backdrop {
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background-size: 0.3em 0.3em;
+  background-position: 0 0, 0 0.15em, 0.15em -0.15em, -0.15em 0;
+  animation-name: none !important;
+}
+.hero-effect-cut { color: #1a1a1a; }
+.hero-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0 -12% 0 0;
+  background: #ffc94d;
+  transform: translateX(50%);
+  animation: hero-wipe 12s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--turn) * 2s + 0.6s) infinite;
+  clip-path: polygon(8% 0, 100% 0, 100% 100%, 0 100%);
+}
+@keyframes hero-wipe {
+  0%, 16%, 100% { transform: translateX(50%); }
+  6% { transform: translateX(-8%); }
+}
+
+/* Shrink: every letter is smaller than the one before. */
+.hero-letter {
+  display: inline-block;
+  white-space: pre;
+  transform-origin: 0 82%;
+  font-size: calc(1em * var(--size));
+  animation-name: hero-shrink;
+  animation-delay: calc(var(--turn) * 2s + 0.6s + var(--letter) * 0.07s);
+}
+@keyframes hero-shrink {
+  0%, 16%, 100% { transform: scale(1); }
+  5% { transform: scaleY(0.45); }
+  9% { transform: scaleY(1.12); }
+}
+
+/* Trim: the yellow handles of the video editor, with a playhead running through. */
+.hero-clip {
+  inset: 0;
+  border: solid #ffc94d;
+  border-width: 0.05em 0.16em;
+  border-radius: 0.1em;
+  background: color-mix(in srgb, #ffc94d 22%, transparent);
+  animation-name: hero-trim !important;
+}
+.hero-effect-trim { padding-inline: 0.3em; }
+.hero-playhead {
+  top: -0.08em;
+  bottom: -0.02em;
+  left: 74%;
+  width: 0.045em;
+  background: #ef4444;
+  animation-name: hero-play !important;
+}
+@keyframes hero-trim {
+  0%, 16%, 100% { inset: 0; }
+  7% { inset: 0 26% 0 0; }
+}
+@keyframes hero-play {
+  0%, 16%, 100% { left: 74%; }
+  3% { left: 12%; }
+}
+
+/* Merge: two pages slide together. */
+.hero-effect-merge { gap: 0.04em; }
+.hero-page {
+  padding: 0.12em 0.1em 0.2em;
+  margin-block: -0.12em -0.2em;
+  color: #fff;
+}
+.hero-page-left {
+  background: #2f80ff;
+  rotate: -3deg;
+  animation-name: hero-merge-left;
+}
+.hero-page-right {
+  background: #5b9bff;
+  rotate: 3deg;
+  animation-name: hero-merge-right;
+}
+@keyframes hero-merge-left {
+  0%, 16%, 100% { transform: none; }
+  6% { transform: translateX(-0.22em) rotate(-5deg); }
+}
+@keyframes hero-merge-right {
+  0%, 16%, 100% { transform: none; }
+  6% { transform: translateX(0.22em) rotate(5deg); }
+}
+
+.hero-still i,
+.hero-still .hero-backdrop::after,
+.hero-still .hero-letter,
+.hero-still .hero-page { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-word i,
+  .hero-backdrop::after,
+  .hero-letter,
+  .hero-page { animation: none !important; }
+}

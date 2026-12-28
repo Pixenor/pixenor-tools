@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ToolLink } from "../lib/route";
 import { Card, ErrorText, Field, Segmented } from "../components/ui";
 import { downloadBlob, formatBytes } from "../lib/image";
 import { canCaptureScreen, fmtTime, handoff, pickRecorderType, stamp } from "../lib/media";
@@ -107,14 +108,14 @@ export default function ScreenRecorder() {
   const recording = state === "recording" || state === "paused" || state === "countdown";
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-      <Card className="relative flex min-h-[420px] items-center justify-center overflow-hidden bg-slate-900">
+      <Card className="relative flex min-h-[420px] items-center justify-center overflow-hidden !bg-ink">
         {state === "done" && result ? (
           <video src={result.url} controls className="max-h-[70vh] max-w-full rounded-lg" />
         ) : (
           <>
             <video ref={live} muted playsInline className={`max-h-[70vh] max-w-full rounded-lg ${recording ? "" : "hidden"}`} />
             {!recording && (
-              <div className="text-center text-slate-300">
+              <div className="text-center text-white/70">
                 <div className="text-5xl">🎥</div>
                 <p className="mt-3">Press <b>Start recording</b>, then pick a screen, window or tab.</p>
               </div>
@@ -151,7 +152,7 @@ export default function ScreenRecorder() {
           <>
             <p className="text-sm text-slate-600">{fmtTime(elapsed)} · {formatBytes(result.blob.size)} · {result.ext.toUpperCase()}</p>
             <button onClick={() => downloadBlob(result.blob, `screen-recording-${stamp()}.${result.ext}`)} className="btn-primary w-full">⬇ Download video</button>
-            <a href="#video-trim" onClick={() => (handoff.file = new File([result.blob], `screen-recording-${stamp()}.${result.ext}`, { type: result.blob.type }))} className="btn-secondary block w-full text-center">✂️ Edit this video</a>
+            <ToolLink to="video-trim" onClick={() => (handoff.file = new File([result.blob], `screen-recording-${stamp()}.${result.ext}`, { type: result.blob.type }))} className="btn-secondary block w-full text-center">✂️ Edit this video</ToolLink>
             <button onClick={() => { URL.revokeObjectURL(result.url); setResult(null); setState("idle"); }} className="w-full text-sm text-slate-500 hover:text-slate-800">New recording</button>
           </>
         )}

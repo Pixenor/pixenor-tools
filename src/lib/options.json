@@ -1,0 +1,211 @@
+{
+  "groups": [
+    {
+      "title": "Message at the top",
+      "about": "A line above the menu on every page, for news or an offer. It shows only when there is a text.",
+      "fields": [
+        {
+          "id": "notice.text",
+          "label": "Text",
+          "type": "text",
+          "value": "",
+          "max": 120
+        },
+        {
+          "id": "notice.link",
+          "label": "Opens (optional)",
+          "type": "link",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "title": "Colours",
+      "about": "Leave a field empty to use the colour of the theme.",
+      "fields": [
+        {
+          "id": "color.main",
+          "label": "Main colour",
+          "help": "Buttons, links and icons. Choose one that white text is easy to read on.",
+          "type": "color",
+          "value": ""
+        },
+        {
+          "id": "color.page",
+          "label": "Page background",
+          "type": "color",
+          "value": ""
+        },
+        {
+          "id": "color.pageDark",
+          "label": "Page background in dark mode",
+          "type": "color",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "title": "Parts of the pages",
+      "fields": [
+        {
+          "id": "show.categories",
+          "label": "Home page: buttons to choose a category",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "show.help",
+          "label": "Tool pages: how it works and common questions",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "show.related",
+          "label": "Tool pages: related tools",
+          "type": "switch",
+          "value": true
+        }
+      ]
+    },
+    {
+      "title": "Footer",
+      "fields": [
+        {
+          "id": "footer.text",
+          "label": "Large text",
+          "help": "The Classic theme shows it in one small line.",
+          "type": "text",
+          "value": "Your files stay on your device. Every tool runs in your browser.",
+          "max": 160
+        },
+        {
+          "id": "footer.name",
+          "label": "Name after ©",
+          "type": "text",
+          "value": "Pixenor Tools",
+          "max": 60
+        }
+      ]
+    },
+    {
+      "title": "Tools in the lists",
+      "about": "A tool that is switched off is left out of the home page and of related tools. Its own page still opens for people who have the link.",
+      "fields": [
+        {
+          "id": "tool.remove-bg",
+          "label": "Remove background",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.upscale",
+          "label": "Image upscaler",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.ocr",
+          "label": "Image to text (OCR)",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.face-blur",
+          "label": "Face blur",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.object-erase",
+          "label": "Object eraser",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.screenshot",
+          "label": "Screenshot",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.screen-recorder",
+          "label": "Screen recorder",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.video-trim",
+          "label": "Video editor",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.video-to-audio",
+          "label": "Video to audio",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.crop",
+          "label": "Crop image",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.collage",
+          "label": "Collage maker",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.meme",
+          "label": "Meme maker",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.compress",
+          "label": "Compress image",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.resize",
+          "label": "Resize image",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.convert",
+          "label": "Convert image",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.pdf-merge",
+          "label": "Merge PDF",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.pdf-split",
+          "label": "Split PDF",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.pdf-compress",
+          "label": "Compress PDF",
+          "type": "switch",
+          "value": true
+        },
+        {
+          "id": "tool.image-to-pdf",
+          "label": "Image to PDF",
+          "type": "switch",
+          "value": true
+        }
+      ]
+    }
+  ]
+}
