@@ -15,8 +15,9 @@ html[data-look="keys"] {
   --display: "Archivo", "Figtree", system-ui, sans-serif;
   color-scheme: light;
 }
+/* Only with the dark mode turned on in admin.pixenor.com (data-dark) */
 @media (prefers-color-scheme: dark) {
-  html[data-look="keys"] {
+  html[data-look="keys"][data-dark] {
     --bg: #141414; --card: #1d2330; --card2: #2a3242; --line: #353d4c; --ink: #f6f6f7; --muted: #b0b3ba;
     --accent: #6aa6ff; --accent-ink: #0b1a33; --ok: #4ade80; --warn: #ffb84d; --bad: #ff7a70;
     color-scheme: dark;
@@ -117,7 +118,7 @@ html[data-look="keys"] .sheet-card { background: var(--bg); }
 html[data-look="keys"] .sheet-card h3 { font-size: 20px; }
 html[data-look="keys"] .toast { background: #1a1a1a; color: #fff; }
 html[data-look="keys"] .toast.bad { background: #b3261e; }
-@media (prefers-color-scheme: dark) { html[data-look="keys"] .toast { background: #f6f6f7; color: #1a1a1a; } html[data-look="keys"] .toast.bad { background: #ff9a91; } }
+@media (prefers-color-scheme: dark) { html[data-look="keys"][data-dark] .toast { background: #f6f6f7; color: #1a1a1a; } html[data-look="keys"][data-dark] .toast.bad { background: #ff9a91; } }
 html[data-look="keys"] .pair h1 { font-size: 29px; line-height: 1.15; }
 html[data-look="keys"] .pair .code { border: 0; border-radius: 9px; background: var(--orange); color: var(--orange-ink); box-shadow: 0 6px 0 var(--orange-side); padding: 15px; margin-bottom: 6px; }
 html[data-look="keys"] .pair .code::placeholder { color: var(--orange-ink); opacity: .65; }
