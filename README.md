@@ -23,8 +23,14 @@ link itself, so the site hosting the file must allow it (CORS). Links to YouTube
 supported. For a public Facebook video, `public/api/facebook.php` looks up the file through Facebook's embed player, signed
 out, and the browser reads it from Facebook. That needs PHP, so it works on tools.pixenor.com but not on GitHub Pages.
 
-**Dark mode** follows the device until the visitor uses the header toggle. Colours come from tokens in `src/index.css`:
-use `bg-surface` for cards (not `bg-white`), the `slate` scale for text and borders, and `bg-ink` for panels that stay dark.
+**Design** follows pixenor.com: black on white, one blue, square corners, round buttons. Colours, corners and fonts come from
+tokens in `src/index.css`: `bg-page` behind everything, `bg-surface` for cards (not `bg-white`), the `slate` scale (neutral
+grey) for text and borders, the `indigo` scale for the Pixenor blue, and `bg-ink` for panels that stay dark.
+Dark mode follows the device until the visitor uses the header switch.
+
+**Fonts:** Sofia Pro and Obviously are commercial, so their files are not in this public repository. They must be in
+`fonts/` on the tools.pixenor.com server, and a deploy must not delete that folder. Without them, as on GitHub Pages, the
+site uses Figtree and Archivo.
 
 **Header:** the logo, name and menu are edited at admin.pixenor.com, under Tools > Tools header. The page reads them from
 `https://pixenor.com/api/header/?site=tools`. Until someone edits them, `src/lib/header.ts` decides.
@@ -49,6 +55,8 @@ Pushing to `main` deploys to GitHub Pages automatically (`.github/workflows/depl
 | PDF | pdf-lib, pdf.js | MIT, Apache-2.0 | bundled |
 | Video to audio | Mediabunny | MPL-2.0 | bundled |
 | MP3 encoding | @mediabunny/mp3-encoder (LAME) | MPL-2.0, LAME is LGPL | bundled |
+| Icons | lucide-react | ISC | bundled |
+| Fallback fonts | Figtree, Archivo | OFL-1.1 | bundled |
 | ZIP | JSZip | MIT (dual MIT/GPL, MIT chosen) | bundled |
 
 AI models download once on first use and are cached by the browser.

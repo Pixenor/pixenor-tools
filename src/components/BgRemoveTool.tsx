@@ -34,7 +34,7 @@ export default function BgRemoveTool({ src, onDone }: { src: string; onDone: (b:
             <span>{status.pct}%</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-            <div className="h-full bg-gradient-to-r from-indigo-600 to-pink-500 transition-all" style={{ width: `${status.pct}%` }} />
+            <div className="h-full bg-accent transition-all" style={{ width: `${status.pct}%` }} />
           </div>
         </div>
       )}
