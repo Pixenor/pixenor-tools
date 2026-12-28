@@ -28,7 +28,8 @@ tokens in `src/index.css`: `bg-page` behind everything, `bg-surface` for cards (
 grey) for text and borders, the `indigo` scale for the Pixenor blue, and `bg-ink` for panels that stay dark.
 Dark mode follows the device until the visitor uses the header switch.
 
-**Home page:** the words in the hero (`src/components/Hero.tsx`) each show what their tool does and link to it.
+**Home page:** the big words in the hero each show what their tool does and link to it. The words, their effects and the text come from
+`https://pixenor.com/api/hero/?site=tools`, edited in the admin panel. Until then `src/lib/hero.ts` decides.
 
 **Fonts:** Sofia Pro and Obviously are commercial, so their files are not in this public repository. They must be in
 `fonts/` on the tools.pixenor.com server, and a deploy must not delete that folder. Without them, as on GitHub Pages, the

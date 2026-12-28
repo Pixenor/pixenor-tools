@@ -1,4 +1,5 @@
-/* The words take turns: each one plays for the first sixth of a 12 second round, then rests in a state that still shows its effect. */
+/* The words take turns: each one plays for the first sixth of a 12 second round, then rests in a state that still shows its
+   effect. The words come from the admin panel, so --longest (letters in the longest one) keeps a long word on the screen. */
 .hero-words {
   display: flex;
   flex-wrap: wrap;
@@ -6,11 +7,11 @@
   justify-content: space-between;
   gap: 0.42em 0.35em;
   /* Two words a row, and three on wide screens */
-  font-size: 8.6vw;
+  font-size: min(8.6vw, (100vw - 40px) / (var(--longest) * 0.85));
   line-height: 1;
 }
 @media (min-width: 1024px) {
-  .hero-words { font-size: min(6.4vw, 72px); }
+  .hero-words { font-size: min(6.4vw, 72px, (min(100vw, 1172px) - 100px) / (var(--longest) * 0.85)); }
 }
 .hero-word {
   position: relative;
@@ -79,7 +80,7 @@
   background-position: 0 0, 0 0.15em, 0.15em -0.15em, -0.15em 0;
   animation-name: none !important;
 }
-.hero-word-remove-bg { color: #1a1a1a; }
+.hero-effect-cut { color: #1a1a1a; }
 .hero-backdrop::after {
   content: "";
   position: absolute;
@@ -97,6 +98,7 @@
 /* Shrink: every letter is smaller than the one before. */
 .hero-letter {
   display: inline-block;
+  white-space: pre;
   transform-origin: 0 82%;
   font-size: calc(1em * var(--size));
   animation-name: hero-shrink;
@@ -117,7 +119,7 @@
   background: color-mix(in srgb, #ffc94d 22%, transparent);
   animation-name: hero-trim !important;
 }
-.hero-word-video-trim { padding-inline: 0.3em; }
+.hero-effect-trim { padding-inline: 0.3em; }
 .hero-playhead {
   top: -0.08em;
   bottom: -0.02em;
@@ -136,7 +138,7 @@
 }
 
 /* Merge: two pages slide together. */
-.hero-word-pdf-merge { gap: 0.04em; }
+.hero-effect-merge { gap: 0.04em; }
 .hero-page {
   padding: 0.12em 0.1em 0.2em;
   margin-block: -0.12em -0.2em;
@@ -161,10 +163,14 @@
   6% { transform: translateX(0.22em) rotate(5deg); }
 }
 
+.hero-still i,
+.hero-still .hero-backdrop::after,
+.hero-still .hero-letter,
+.hero-still .hero-page { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .hero-word i,
   .hero-backdrop::after,
   .hero-letter,
   .hero-page { animation: none !important; }
-  .hero-backdrop::after { transform: translateX(50%); }
 }

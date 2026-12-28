@@ -158,7 +158,7 @@ function Header({ tool }: { tool?: Tool }) {
   return (
     <header className="sticky top-0 z-20 bg-page">
       <nav className="container-x flex min-h-[80px] items-center justify-between gap-4 py-2" aria-label="Main">
-        <ToolLink className="flex shrink-0 items-center gap-3 text-[22px] leading-none font-bold" aria-label={name || "Pixenor Tools"} onClick={() => setOpen(false)}>
+        <ToolLink className="flex shrink-0 items-center gap-2 text-lg sm:gap-3 sm:text-[22px] leading-none font-bold" aria-label={name || "Pixenor Tools"} onClick={() => setOpen(false)}>
           {logo ? (
             <>
               <img src={logo} alt="" className={`h-10 w-auto max-w-[200px] object-contain ${logoDark ? "dark:hidden" : ""}`} />
