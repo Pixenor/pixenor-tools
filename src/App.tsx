@@ -1,4 +1,4 @@
-import { Moon, Plus, Sun } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Hero from "./components/Hero";
 import Licences from "./components/Licences";
@@ -10,7 +10,6 @@ import { HeaderLink, ROOT, ToolLink, useRoute } from "./lib/route";
 import { useHeader } from "./lib/header";
 import { countView } from "./lib/usage";
 import { useLook, useOptions } from "./lib/look";
-import { useTheme } from "./lib/theme";
 import Classic from "./looks/Classic";
 
 function Label({ children }: { children: ReactNode }) {
@@ -131,23 +130,6 @@ function ToolPage({ tool }: { tool: Tool }) {
   );
 }
 
-function ThemeSwitch() {
-  const { dark, toggle } = useTheme();
-  const Icon = dark ? Moon : Sun;
-  return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className="h-[26px] w-[50px] shrink-0 rounded-full bg-[#e3e8ef] p-[3px] transition-colors dark:bg-[#4b4f58]"
-    >
-      <span className={`flex h-5 w-5 items-center justify-center rounded-full bg-white shadow transition-transform duration-300 dark:translate-x-6 ${dark ? "text-[#1a1a1a]" : "text-amber-500"}`}>
-        <Icon className="h-3 w-3" aria-hidden />
-      </span>
-    </button>
-  );
-}
-
 function Header({ tool }: { tool?: Tool }) {
   const { logo, logoDark, name, menu } = useHeader();
   const [open, setOpen] = useState(false);
@@ -171,12 +153,10 @@ function Header({ tool }: { tool?: Tool }) {
         </ToolLink>
         <div className="hidden items-center gap-x-8 lg:flex">
           {menu.filter((m) => !m.button).map((m, i) => <HeaderLink key={i} {...link(m.href)} className={linkCls}>{m.label}</HeaderLink>)}
-          <ThemeSwitch />
           {menu.filter((m) => m.button).map((m, i) => <HeaderLink key={i} {...link(m.href)} className={buttonCls}>{m.label}</HeaderLink>)}
           <pixenor-account />
         </div>
         <div className="flex shrink-0 items-center gap-3 lg:hidden">
-          <ThemeSwitch />
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Toggle menu" className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full border border-slate-200">
             <span className={`h-0.5 w-5 bg-slate-900 transition-transform ${open ? "translate-y-1 rotate-45" : ""}`} />
             <span className={`h-0.5 w-5 bg-slate-900 transition-transform ${open ? "-translate-y-1 -rotate-45" : ""}`} />
