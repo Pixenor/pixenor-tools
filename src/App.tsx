@@ -157,15 +157,15 @@ function Header({ tool }: { tool?: Tool }) {
   const buttonCls = "rounded-full border border-accent px-[22px] py-[11px] transition-colors hover:bg-accent hover:text-white";
   return (
     <header className="sticky top-0 z-20 bg-page">
-      <nav className="container-x flex min-h-[80px] items-center justify-between gap-4 py-2" aria-label="Main">
-        <ToolLink className="flex shrink-0 items-center gap-2 text-lg sm:gap-3 sm:text-[22px] leading-none font-bold" aria-label={name || "Pixenor Tools"} onClick={() => setOpen(false)}>
+      <nav className="container-x flex min-h-[80px] items-center justify-between gap-3 py-2 lg:gap-4" aria-label="Main">
+        <ToolLink className="flex min-w-0 items-center gap-2 text-lg sm:gap-3 sm:text-[22px] leading-none font-bold" aria-label={name || "Pixenor Tools"} onClick={() => setOpen(false)}>
           {logo ? (
             <>
-              <img src={logo} alt="" className={`h-10 w-auto max-w-[200px] object-contain ${logoDark ? "dark:hidden" : ""}`} />
-              {logoDark && <img src={logoDark} alt="" className="hidden h-10 w-auto max-w-[200px] object-contain dark:block" />}
+              <img src={logo} alt="" className={`h-10 w-auto max-w-[200px] shrink-0 object-contain ${logoDark ? "dark:hidden" : ""}`} />
+              {logoDark && <img src={logoDark} alt="" className="hidden h-10 w-auto max-w-[200px] shrink-0 object-contain dark:block" />}
             </>
           ) : (
-            <img src={`${ROOT}icon.svg`} alt="" className="h-10 w-auto" />
+            <img src={`${ROOT}icon.svg`} alt="" className="h-10 w-auto shrink-0" />
           )}
           {name && <span>{name}</span>}
         </ToolLink>
@@ -175,7 +175,7 @@ function Header({ tool }: { tool?: Tool }) {
           {menu.filter((m) => m.button).map((m, i) => <HeaderLink key={i} {...link(m.href)} className={buttonCls}>{m.label}</HeaderLink>)}
           <pixenor-account />
         </div>
-        <div className="flex items-center gap-3 lg:hidden">
+        <div className="flex shrink-0 items-center gap-3 lg:hidden">
           <ThemeSwitch />
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Toggle menu" className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full border border-slate-200">
             <span className={`h-0.5 w-5 bg-slate-900 transition-transform ${open ? "translate-y-1 rotate-45" : ""}`} />
