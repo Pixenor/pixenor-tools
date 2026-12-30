@@ -6,7 +6,6 @@ import { useHeader } from "../lib/header";
 import { defaultHero, useHero } from "../lib/hero";
 import { useOptions } from "../lib/look";
 import { HeaderLink, ROOT, ToolLink } from "../lib/route";
-import { useTheme } from "../lib/theme";
 import { PAGES } from "../tools/pages";
 import { CATEGORIES, TOOLS, type Tool } from "../tools/registry";
 
@@ -164,7 +163,6 @@ function ToolPage({ tool }: { tool: Tool }) {
 
 export default function Classic({ id, tool }: { id?: string; tool?: Tool }) {
   const options = useOptions();
-  const { dark, toggle } = useTheme();
   const { logo, logoDark, name, menu } = useHeader();
   // The last word of the name is coloured.
   const [, first, last] = /^(.*?)\s*(\S*)$/.exec(name)!;
@@ -189,14 +187,6 @@ export default function Classic({ id, tool }: { id?: string; tool?: Tool }) {
             {menu.filter((m) => !m.button).map((m, i) => <HeaderLink key={i} href={m.href} className="hover:text-slate-900">{m.label}</HeaderLink>)}
           </div>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
-            <button
-              onClick={toggle}
-              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-              title={dark ? "Light mode" : "Dark mode"}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-lg ring-1 ring-slate-200 transition hover:bg-slate-100"
-            >
-              {dark ? "☀️" : "🌙"}
-            </button>
             {menu.filter((m) => m.button).map((m, i) => <HeaderLink key={i} href={m.href} className="btn-primary">{m.label}</HeaderLink>)}
             <pixenor-account />
           </div>

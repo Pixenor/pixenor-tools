@@ -9,13 +9,9 @@
     <title>Pixenor Tools</title>
     <!--head-->
     <script>
-      // Set the theme before first paint, so dark mode doesn't flash white. Kept in sync by src/lib/theme.ts.
-      (function () {
-        var saved;
-        try { saved = localStorage.getItem("theme"); } catch (e) {}
-        var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-        document.documentElement.classList.toggle("dark", dark);
-      })();
+      // Light or dark before first paint, so there is no flash. The choice comes from the menu of https://pixenor.com/account.js,
+      // in a cookie that all Pixenor sites share. Without one the device decides.
+      (()=>{const r=document.documentElement,q=matchMedia('(prefers-color-scheme: dark)'),f=()=>{const m=/(?:^|; )theme=(light|dark)/.exec(document.cookie)?.[1],d=m?m==='dark':q.matches;r.classList.toggle('dark',d)};f();q.addEventListener('change',f);addEventListener('pixenor-theme',f);document.addEventListener('visibilitychange',f)})();
     </script>
     <script>
       // Loads the CSS of the theme that was chosen at admin.pixenor.com, with the changes made there. src/lib/look.ts reads
