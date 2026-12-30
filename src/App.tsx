@@ -185,8 +185,8 @@ function Header({ tool }: { tool?: Tool }) {
         </div>
       </nav>
       {open && (
-        <div className="absolute inset-x-0 top-full flex flex-col items-start gap-5 border-y border-slate-200 bg-page px-5 py-6 text-lg lg:hidden">
-          {menu.map((m, i) => <HeaderLink key={i} {...link(m.href)} className={m.button ? buttonCls : linkCls}>{m.label}</HeaderLink>)}
+        <div className="absolute inset-x-0 top-full flex flex-col items-start gap-5 border-y border-slate-200 bg-page px-5 py-6 text-lg md:px-[50px] lg:hidden">
+          {menu.map((m, i) => <HeaderLink key={i} {...link(m.href)} className={m.button ? `${buttonCls} text-base` : linkCls}>{m.label}</HeaderLink>)}
         </div>
       )}
     </header>
