@@ -215,7 +215,9 @@ export default function App({ page }: { page?: string }) {
           <p className="max-w-[560px] text-2xl leading-snug md:text-[28px]">{options.text("footer.text")}</p>
           <div className="mt-12 flex flex-col gap-4 border-t border-white/15 pt-6 text-[15px] sm:flex-row sm:items-center sm:justify-between">
             <p>© {new Date().getFullYear()} {options.text("footer.name")}</p>
-            <p className="flex gap-6">
+            <p className="flex flex-wrap gap-x-6 gap-y-2">
+              <a href="https://office.pixenor.com/" className="hover:text-accent">Office</a>
+              <a href="https://autokeys.pixenor.com/" className="hover:text-accent">AutoKeys</a>
               <a href="https://pixenor.com/" className="hover:text-accent">pixenor.com</a>
               <ToolLink to="licences" className="hover:text-accent">Licences</ToolLink>
             </p>
