@@ -42,6 +42,9 @@ site uses Figtree and Archivo.
 **Header:** the logo, name and menu are edited at admin.pixenor.com, under Tools > Tools logo & menu. The page reads them from
 `https://pixenor.com/api/header/?site=tools`. Until someone edits them, `src/lib/header.ts` decides.
 
+**Account:** the list of Pixenor apps, with Sign in at its end, comes from `https://pixenor.com/account.js`, see "Pixenor account" in the README of the
+website. The tools need no account, and nothing about files is sent. The button stays away on other addresses, such as GitHub Pages.
+
 ## Run locally
 ```bash
 npm install
