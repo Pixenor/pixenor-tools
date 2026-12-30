@@ -198,6 +198,7 @@ export default function Classic({ id, tool }: { id?: string; tool?: Tool }) {
               {dark ? "☀️" : "🌙"}
             </button>
             {menu.filter((m) => m.button).map((m, i) => <HeaderLink key={i} href={m.href} className="btn-primary">{m.label}</HeaderLink>)}
+            <pixenor-account />
           </div>
         </nav>
       </header>

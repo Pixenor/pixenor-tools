@@ -173,9 +173,11 @@ function Header({ tool }: { tool?: Tool }) {
           {menu.filter((m) => !m.button).map((m, i) => <HeaderLink key={i} {...link(m.href)} className={linkCls}>{m.label}</HeaderLink>)}
           <ThemeSwitch />
           {menu.filter((m) => m.button).map((m, i) => <HeaderLink key={i} {...link(m.href)} className={buttonCls}>{m.label}</HeaderLink>)}
+          <pixenor-account />
         </div>
         <div className="flex items-center gap-3 lg:hidden">
           <ThemeSwitch />
+          <pixenor-account />
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Toggle menu" className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full border border-slate-200">
             <span className={`h-0.5 w-5 bg-slate-900 transition-transform ${open ? "translate-y-1 rotate-45" : ""}`} />
             <span className={`h-0.5 w-5 bg-slate-900 transition-transform ${open ? "-translate-y-1 -rotate-45" : ""}`} />
