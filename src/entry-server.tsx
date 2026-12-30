@@ -5,7 +5,7 @@ import { TOOLS } from "./tools/registry";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const PUBLISHER = { "@type": "Organization", name: "Pixenor", url: "https://pixenor.com/" };
+const PUBLISHER = { "@type": "Organization", "@id": "https://pixenor.com/#organization", name: "Pixenor", url: "https://pixenor.com/" };
 
 function head(id?: string) {
   const tool = TOOLS.find((t) => t.id === id);
@@ -35,7 +35,13 @@ function head(id?: string) {
           ],
         },
       ]
-    : [{ "@context": "https://schema.org", "@type": "WebSite", name: "Pixenor Tools", url: SITE, publisher: PUBLISHER }];
+    : [{ "@context": "https://schema.org", "@type": "WebSite", name: "Pixenor Tools", url: SITE, publisher: PUBLISHER },
+        {
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: "Free online tools",
+          itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE}${PAGES[t.id].slug}/` })),
+        }];
   return [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
