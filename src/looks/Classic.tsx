@@ -179,7 +179,7 @@ export default function Classic({ id, tool }: { id?: string; tool?: Tool }) {
                 {logoDark && <img src={logoDark} alt="" className="hidden h-8 w-auto max-w-[180px] object-contain dark:block" />}
               </>
             ) : (
-              <img src={`${ROOT}logo-classic.svg`} alt="" className="h-8 w-8" />
+              <img src={`${ROOT}icon.svg?v=2`} alt="" className="h-8 w-8" />
             )}
             {name && <span>{first} <span className="text-indigo-600 dark:text-indigo-400">{last}</span></span>}
           </ToolLink>

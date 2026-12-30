@@ -3,3 +3,13 @@ AddType application/wasm .wasm
 AddType application/manifest+json .webmanifest
 AddType text/javascript .mjs
 ErrorDocument 404 /404.html
+# Pages and pictures are checked on each visit, so that a new version or a new logo shows at once. The files in assets/ get a new
+# name when they change, so browsers can keep those (assets/.htaccess).
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css|svg|png|json|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.woff2$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

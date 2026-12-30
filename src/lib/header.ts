@@ -26,4 +26,4 @@ export const defaultHeader: Header = {
 
 const isHeader = (h: unknown): h is Header => typeof h === "object" && h !== null && Array.isArray((h as Header).menu) && typeof (h as Header).name === "string";
 
-export const useHeader = () => useAdminSetting("header", "https://pixenor.com/api/header/?site=tools", isHeader, defaultHeader);
+export const useHeader = () => useAdminSetting("header2", "https://pixenor.com/api/header/?site=tools", isHeader, defaultHeader);

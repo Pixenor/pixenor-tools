@@ -8,6 +8,7 @@ export function useAdminSetting<T>(key: string, source: string, isValid: (value:
   /** The copy from the last visit, so that the page does not change while it is open. */
   const remembered = (): T | null => {
     try {
+      localStorage.removeItem("header"); // the copy with an older logo
       const value: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
       return isValid(value) ? value : null;
     } catch {
@@ -22,7 +23,8 @@ export function useAdminSetting<T>(key: string, source: string, isValid: (value:
       .then((found: unknown) => {
         // `null` means that it was not edited, or that the original was brought back.
         if (found !== null && !isValid(found)) return;
-        setSetting(found ?? initial);
+        const next = found ?? initial;
+        setSetting((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
         try {
           if (found) localStorage.setItem(key, JSON.stringify(found));
           else localStorage.removeItem(key);

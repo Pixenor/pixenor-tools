@@ -147,7 +147,7 @@ function Header({ tool }: { tool?: Tool }) {
               {logoDark && <img src={logoDark} alt="" className="hidden h-10 w-auto max-w-[200px] shrink-0 object-contain dark:block" />}
             </>
           ) : (
-            <img src={`${ROOT}icon.svg`} alt="" className="h-10 w-auto shrink-0" />
+            <img src={`${ROOT}icon.svg?v=2`} alt="" className="h-10 w-auto shrink-0" />
           )}
           {name && <span>{name}</span>}
         </ToolLink>
