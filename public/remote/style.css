@@ -312,3 +312,12 @@ body.kb .main { padding-bottom: 4px; }
 .live-note { font-size: 13px; color: var(--muted); padding-top: 6px; }
 .live-note:empty { display: none; }
 .live-note b { color: var(--bad); }
+/* The PC is locked: password box under the live screen */
+.lock-box { flex: none; margin: 10px 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.lock-box form { display: flex; gap: 8px; margin: 10px 0 6px; }
+.lock-box .field { flex: 1; min-width: 0; font-size: 16px; }
+.lock-box form .btn { flex: none; width: auto; }
+.lock-box small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.lock-box small.bad { color: var(--bad); }
+.lock-box b .li { width: 18px; height: 18px; vertical-align: -3px; }
+.state .btn { margin: 0 4px 10px; }

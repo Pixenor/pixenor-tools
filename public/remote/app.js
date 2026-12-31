@@ -10,9 +10,13 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.31';
+const APP_VERSION = '2026.12.31b';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.31b': [
+    'Locked PC: see the Windows lock screen in Live PC and type your password to unlock it (needs version 4.1 on the PC, and turning it on there once)',
+    'Sleeping PC: wake it from here, when another of your PCs is on in the same network',
+  ],
   '2026.12.31': [
     'Tell the Assistant any job for your PC, now or for later. It looks at the PC\'s screen and clicks and types by itself (needs AutoKeys 3.4 on the PC)',
     'It asks “Are you sure?” before it sends a message in your name',
@@ -181,7 +185,7 @@ function addPair(pair) {
   const m = String(pair || '').match(/^([A-Za-z0-9_-]{16,64})\.([A-Za-z0-9_-]{20,100})$/);
   if (!m) return false;
   const old = store.pcs.findIndex((p) => p.id === m[1]);
-  const entry = { id: m[1], key: m[2], name: old >= 0 ? store.pcs[old].name : 'My PC', url: '' };
+  const entry = { ...(old >= 0 ? store.pcs[old] : { name: 'My PC' }), id: m[1], key: m[2], url: '' };
   if (old >= 0) store.pcs[old] = entry; else store.pcs.push(entry);
   store.cur = old >= 0 ? old : store.pcs.length - 1;
   saveStore();
@@ -251,7 +255,10 @@ function connect(force) {
 }
 function online() {
   S.conn = 'online';
-  if (S.info && S.info.name) { pc().name = S.info.name; saveStore(); }
+  S.waking = ''; S.wakeNote = '';
+  if (S.info && S.info.name) pc().name = S.info.name;
+  if (S.info && S.info.wake && S.info.wake.macs.length) pc().wake = { macs: S.info.wake.macs, nets: S.info.wake.nets };
+  saveStore();
   render();
   onTab();
 }
@@ -343,10 +350,61 @@ function render() {
   </div>`;
   if (S.tab === 'live' && S.conn === 'online') { startLive(); bindPad(); applyZoom(); if (snd.on) soundLoop(); }
 }
+// ---------- waking a sleeping PC ----------
+// A sleeping PC can't hear the phone. Another of your PCs that is on, in the same network, can send
+// it the wake signal. The phone remembers each PC's network card while that PC is connected.
+async function callPc(p, path, opts = {}) {
+  const once = async () => {
+    const r = await fetch(p.url + '/r/' + p.key + '/' + path, { cache: 'no-store', signal: timeout(9000), ...opts });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'PC error');
+    return j;
+  };
+  if (p.url) { try { return await once(); } catch { /* it may have a new address */ } }
+  p.url = (await where(p)).url;
+  return once();
+}
+async function wakePc() {
+  const p = pc();
+  const others = store.pcs.filter((x) => x !== p);
+  S.waking = 'Looking for another PC that is on…'; render();
+  const all = await Promise.all(others.map(async (o) => {
+    try { return { o, info: await callPc(o, 'info') }; } catch { return null; }
+  }));
+  const on = all.filter((x) => x && atLeast(x.info.version, WAKE_VER));
+  saveStore();
+  const stop = (text) => { S.waking = ''; S.wakeNote = text; if (pc() === p && S.conn !== 'online') render(); };
+  if (!on.length) return stop(all.some(Boolean) ? `Update ${appName} on your other PC first.` : 'None of your other PCs is on now, so nothing can send the wake signal.');
+  // A PC in the same network first; if none says so, all of them try.
+  const near = on.filter((x) => (x.info.wake ? x.info.wake.nets : []).some((n) => (p.wake.nets || []).includes(n)));
+  if (!near.length) return stop(`${on.map((x) => x.o.name).join(', ')} is on, but not in the same network as ${p.name}, so it can not wake it.`);
+  let sent = '';
+  for (const x of near) {
+    try { await callPc(x.o, 'wol', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ macs: p.wake.macs }) }); sent = x.o.name; } catch { /* next one */ }
+  }
+  if (!sent) return stop('The wake signal could not be sent. Try again.');
+  if (pc() !== p) return stop('');
+  S.waking = `${sent} sent the wake signal. Waiting for ${p.name}… (up to 2 minutes)`; render();
+  const until = Date.now() + 120000;
+  while (Date.now() < until && pc() === p && S.conn !== 'online') {
+    await new Promise((z) => setTimeout(z, 6000));
+    if (pc() === p && S.conn !== 'online') await connect();
+  }
+  return stop(S.conn === 'online' ? '' : `${p.name} did not wake up. Check its network cable, "Let the phone wake this PC" in ${appName} Settings > Phone, and Wake on LAN in its BIOS.`);
+}
+function wakeBox() {
+  const p = pc();
+  if (S.waking) return `<p class="muted"><span class="spin"></span></p><p class="muted">${esc(S.waking)}</p>`;
+  if (!p.wake || !(p.wake.macs || []).length) return '';
+  const note = S.wakeNote ? `<p class="muted small">${esc(S.wakeNote)}</p>` : '';
+  if (store.pcs.length < 2) return `<p class="muted small">If it is asleep, the phone can wake it only through another PC that is on in the same network. Connect that PC to this app too.</p>`;
+  return `<button class="btn" data-act="wake">${ic('⏻')} Wake up ${esc(p.name)}</button>${note}`;
+}
 function stateView() {
+  if (S.waking) return `<div class="state">${wakeBox()}</div>`;
   if (S.conn === 'offline') {
     return `<div class="state"><i>${ic('🔌')}</i><b>Can't reach ${esc(pc().name)}</b><p class="muted">${esc(S.error)}</p>
-      <button class="btn primary" data-act="refresh">Try again</button></div>`;
+      <button class="btn primary" data-act="refresh">Try again</button>${wakeBox()}</div>`;
   }
   return `<div class="state"><span class="spin"></span><p class="muted">Connecting to your PC…</p></div>`;
 }
@@ -535,6 +593,7 @@ function liveView() {
         <button class="icon-btn" data-act="full" aria-label="Exit full screen">${ic('✕')}</button>
       </div>
     </div>
+    <div class="lock-box hidden" id="lockBox"></div>
     ${remoteView()}`;
 }
 let liveRun = 0;
@@ -549,6 +608,7 @@ function startLive() {
   img.onerror = () => { if (run === liveRun && !got) poll(); };
   img.src = url('stream', { t: Date.now() });
   setTimeout(() => { if (run === liveRun && !got) poll(); }, 6000);
+  lockLoop(run);
   // Some networks hold back a never-ending stream: then fetch one picture after another.
   async function poll() {
     img.onerror = null;
@@ -564,6 +624,60 @@ function startLive() {
       } catch { if (tag) tag.textContent = 'Reconnecting…'; await new Promise((z) => setTimeout(z, 1500)); }
     }
   }
+}
+// The Windows lock screen. The PC shows it here only when its owner turned on "Unlock this PC from
+// the phone" there. The password is encrypted for that PC, sent once, and not kept on the phone.
+const UNLOCK_VER = '4.1.0'; const WAKE_VER = '4.1.0';
+let lockNow = null;
+async function lockLoop(run) {
+  if (!atLeast(S.info && S.info.version, UNLOCK_VER)) return;
+  while (run === liveRun && S.tab === 'live' && !document.hidden) {
+    try { const j = await api('lock', {}, false); if (run !== liveRun) return; lockNow = j; drawLock(); } catch { /* try again */ }
+    await new Promise((z) => setTimeout(z, 2500));
+  }
+}
+function drawLock() {
+  const box = $('#lockBox'); if (!box) return;
+  const mode = !lockNow || !lockNow.locked ? '' : lockNow.helper ? 'on' : 'off';
+  if (box.dataset.mode === mode) return; // keep what is being typed
+  box.dataset.mode = mode;
+  box.classList.toggle('hidden', !mode);
+  if (mode) { setKbd(false); const l = $('#live'); if (l && l.classList.contains('full')) toggleFull(false); }
+  box.innerHTML = mode === 'on' ? `<b>${ic('🔒')} This PC is locked</b>
+      <form id="lockForm" autocomplete="off"><input class="field" id="lockPw" type="password" placeholder="Windows password or PIN" aria-label="Windows password or PIN" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="256" enterkeyhint="go" /><button class="btn primary" id="lockGo">Unlock</button></form>
+      <small id="lockNote">Sent encrypted, never saved.</small>`
+    : mode === 'off' ? `<b>${ic('🔒')} This PC is locked</b><small>To unlock it from here, turn on "Unlock this PC from the phone" in ${esc(appName)} Settings > Phone. Do it once, at the PC.</small>` : '';
+  const f = $('#lockForm');
+  if (f) f.onsubmit = (e) => { e.preventDefault(); unlockPc(); };
+}
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function sealFor(pub, text, pairKey) {
+  const te = new TextEncoder(); const sub = crypto.subtle;
+  const mine = await sub.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  const theirs = await sub.importKey('raw', unb64(pub), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const bits = await sub.deriveBits({ name: 'ECDH', public: theirs }, mine.privateKey, 256);
+  const hk = await sub.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  const k = await sub.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: te.encode(pairKey), info: te.encode('autokeys-unlock-v1') }, hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await sub.encrypt({ name: 'AES-GCM', iv }, k, te.encode(text));
+  return { pub: b64(await sub.exportKey('raw', mine.publicKey)), iv: b64(iv), data: b64(data) };
+}
+let unlocking = false;
+async function unlockPc() {
+  const el = $('#lockPw'); const go = $('#lockGo');
+  if (!el || !el.value || unlocking) return;
+  unlocking = true;
+  const say = (t, bad) => { const n = $('#lockNote'); if (n) { n.textContent = t; n.classList.toggle('bad', !!bad); } };
+  go.disabled = true; say('Unlocking…');
+  try {
+    const now = await api('lock', {}, false); // a new key for every try
+    const sealed = await sealFor(now.pub, el.value, pc().key);
+    el.value = '';
+    const r = await api('unlock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sealed) }, false);
+    if (r.unlocked) { toast('Unlocked'); lockNow = { locked: false }; drawLock(); } else say(`That did not unlock it. Check the password${r.left != null ? ` (${r.left} more ${r.left === 1 ? 'try' : 'tries'})` : ''}.`, true);
+  } catch (e) { el.value = ''; say(e.message, true); }
+  unlocking = false; go.disabled = false;
 }
 // PC sound: the PC records what it plays; we fetch the new pieces again and again and play
 // them a little behind, so small delays on the way don't cut the sound.
@@ -1553,6 +1667,7 @@ document.addEventListener('click', async (e) => {
     case 'aiChip': { const t = $('#aiText'); if (t) { t.value = el.textContent; aiSend(); } break; }
     case 'cancel': try { await api('tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cancel: el.dataset.id }) }); loadTasks(); } catch (err) { toast(err.message, true); } break;
     case 'pcSheet': pcSheet(); break;
+    case 'wake': wakePc(); break;
     case 'switch': closeSheet(); if (Number(el.dataset.i) === store.cur) { if (S.conn !== 'online') connect(true); break; } stopLive(); store.cur = Number(el.dataset.i); saveStore(); resetPc(); connect(); break;
     case 'addPc': closeSheet(); store.cur = store.pcs.length; render(); break;
     case 'forget':
@@ -1588,7 +1703,7 @@ window.addEventListener('online', () => { if (pc() && S.conn !== 'online') conne
 // While the PC can't be reached, try again every 20 s (the PC makes a new address after sleep).
 setInterval(() => { if (pc() && S.conn !== 'online' && !document.hidden) connect(); }, 20000);
 
-function resetPc() { liveMode.stop(); S.info = null; S.items = []; S.path = ''; S.keys = null; S.tasks = []; S.search = ''; S.tab = 'home'; S.conn = 'connecting'; S.apps = null; S.chat = []; }
+function resetPc() { lockNow = null; S.waking = ''; S.wakeNote = ''; liveMode.stop(); S.info = null; S.items = []; S.path = ''; S.keys = null; S.tasks = []; S.search = ''; S.tab = 'home'; S.conn = 'connecting'; S.apps = null; S.chat = []; }
 function start() {
   resetPc();
   if (!pc()) { render(); return; }
