@@ -308,7 +308,17 @@ body.kb .main { padding-bottom: 4px; }
 .mic { display: grid; place-items: center; }
 .mic.on { background: var(--bad); color: #fff; animation: micpulse 1.2s infinite; }
 @keyframes micpulse { 50% { opacity: .6; } }
-.live-b { width: auto; padding: 0 12px; font-weight: 700; font-size: 14px; }
+/* Live PC: the talk button beside "Type & media keys", what was said and the answer under it */
+.pull-row { display: flex; gap: 8px; flex: none; }
+.pull-row .talk-b { flex: none; width: auto; padding-inline: 18px; color: var(--ink); }
+.pull-row .talk-b.on { background: var(--bad); color: #fff; }
+.pull-row .talk-b svg { width: 17px; height: 17px; }
+#talkBox, #aiJob { flex: none; }
+.talk { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 14px; max-height: 24vh; overflow-y: auto; }
+.talk > b, .talk > span { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+.talk > span { margin-top: 3px; color: var(--muted); }
+.talk > span.bad { color: var(--bad); }
+.talk .row { margin-top: 8px; justify-content: flex-end; }
 .live-note { font-size: 13px; color: var(--muted); padding-top: 6px; }
 .live-note:empty { display: none; }
 .live-note b { color: var(--bad); }
