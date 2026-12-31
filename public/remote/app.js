@@ -10,9 +10,16 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.28g';
+const APP_VERSION = '2026.12.31';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2026.12.31': [
+    'Tell the Assistant any job for your PC, now or for later. It looks at the PC\'s screen and clicks and types by itself (needs AutoKeys 3.4 on the PC)',
+    'It asks “Are you sure?” before it sends a message in your name',
+    'See what it is doing, and stop it, on the Assistant tab',
+    'Live mode: tap Live and keep talking. The PC does each thing as you say it',
+    'Microphone: speak Bangla or English and it becomes text',
+  ],
   '2026.12.28g': ['White icons in the blue bar at the bottom, and no more orange line around the keys'],
   '2026.12.28e': ['The app and the PC software are now called Pixenor AutoKeys'],
   '2026.12.28c': ['The app is now always in its light colours'],
@@ -1210,34 +1217,195 @@ document.addEventListener('keydown', (e) => {
   input([{ t: 'k', keys }]);
 }, true);
 
+// ---------- voice to text ----------
+// One tap records, the next tap stops; the words go into the box, so they can be checked before
+// sending. The language is found by itself (server/worker.js, /voice).
+const VOICE_MAX = 90000;
+function voiceRecorder({ send, onState, onText, onError }) {
+  let rec = null; let timer = null; let busy = false;
+  const state = (s) => onState(s);
+  async function start() {
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { onError(e.name === 'NotFoundError' ? 'No microphone found.' : 'Allow the microphone to talk to the Assistant.'); return; }
+    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    const parts = []; const at = Date.now();
+    rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 32000 });
+    rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+    rec.onstop = async () => {
+      clearTimeout(timer);
+      stream.getTracks().forEach((t) => t.stop());
+      const kind = rec.mimeType || type; rec = null;
+      if (Date.now() - at < 500) { state(''); return; }
+      busy = true; state('busy');
+      try {
+        const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        const r = await send({ type: kind, data: btoa(bin) });
+        if (!r.ok) onError(r.error || 'Could not hear that. Try again.');
+        else if (!r.text) onError('Did not hear any words. Try again.');
+        else onText(r.text);
+      } catch (e) { onError(e.message); }
+      busy = false; state('');
+    };
+    rec.start(); state('on');
+    timer = setTimeout(() => { if (rec) rec.stop(); }, VOICE_MAX);
+  }
+  return { tap() { if (busy) return; if (rec) rec.stop(); else start(); } };
+}
+
+// ---------- live mode ----------
+// Listens all the time and cuts the talk at each pause; every sentence is written down and sent in
+// order. "Stop" words stop the PC at once, without asking the AI.
+const LIVE_STOP = /^[\s"“]*(stop|stop it|cancel|থামো|থাম|থামাও|বন্ধ করো সব|স্টপ|thamo)[\s.!।"”]*$/i;
+function liveListener({ send, onState, onText, onError, onStop }) {
+  let on = false; let stream = null; let ctx = null; let lock = null; let queue = Promise.resolve(); let fails = 0;
+  const toB64 = async (blob) => {
+    const bytes = new Uint8Array(await blob.arrayBuffer()); let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(bin);
+  };
+  async function heard(blob, type) {
+    let r;
+    try { r = await send({ type, data: await toB64(blob) }); } catch (e) { r = { ok: false, error: e.message }; }
+    if (!on) return;
+    if (!r.ok) { onError(r.error || 'Could not hear that.'); if (++fails >= 3) stop(); return; }
+    fails = 0;
+    if (!r.text) return;
+    if (LIVE_STOP.test(r.text)) { onStop(); return; }
+    // The next sentence is written down meanwhile, but done after this one.
+    queue = queue.then(() => (on ? onText(r.text) : null)).catch((e) => onError(e.message));
+  }
+  async function start() {
+    on = true; fails = 0; onState('on');
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch { on = false; onState(''); onError('Allow the microphone for live mode.'); return; }
+    if (!on) { stream.getTracks().forEach((t) => t.stop()); return; }
+    try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch { lock = null; }
+    ctx = new AudioContext(); if (ctx.state === 'suspended') ctx.resume();
+    const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Float32Array(an.fftSize);
+    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    let floor = 0.006;
+    while (on) {
+      // One sentence: recording starts before the first word, so its beginning is not lost.
+      const parts = []; const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 32000 });
+      rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+      const ended = new Promise((r) => { rec.onstop = r; });
+      rec.start();
+      const t0 = Date.now(); let talk = 0; let last = 0;
+      for (let prev = t0; on; ) {
+        await new Promise((r) => setTimeout(r, 50));
+        const now = Date.now(); const dt = Math.min(200, now - prev); prev = now;
+        an.getFloatTimeDomainData(buf);
+        let sum = 0; for (const x of buf) sum += x * x;
+        const level = Math.sqrt(sum / buf.length);
+        const loud = level > Math.max(0.012, floor * 3);
+        if (loud) { talk += dt; last = now; } else floor = floor * 0.95 + level * 0.05;
+        if (talk >= 250 && now - last > 1000) break;
+        if (talk >= 250 && now - t0 > 30000) break;
+        if (talk < 250 && now - t0 > 6000 && now - last > 500) break;
+      }
+      if (rec.state !== 'inactive') rec.stop();
+      await ended;
+      if (on && talk >= 250) { onState('heard'); heard(new Blob(parts), rec.mimeType || type).finally(() => { if (on) onState('on'); }); }
+    }
+  }
+  function stop() {
+    if (!on) return;
+    on = false; onState('');
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    if (ctx) ctx.close().catch(() => {});
+    if (lock) lock.release().catch(() => {});
+    stream = ctx = lock = null;
+  }
+  return { toggle() { if (on) stop(); else start(); }, stop, isOn: () => on };
+}
+
+let micState = ''; let liveTalk = '';
+const mic = voiceRecorder({
+  send: (b) => api('voice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).catch((e) => ({ ok: false, error: /Not found/.test(e.message) ? `Voice needs ${appName} 3.4 on the PC` : e.message })),
+  onState: (s) => { micState = s; drawMic(); },
+  onText: (t) => { S.draft = [($('#aiText') || { value: S.draft || '' }).value.trim(), t].filter(Boolean).join(' '); if (S.tab === 'ai') { const x = $('#aiText'); if (x) { x.value = S.draft; growText(x); } } },
+  onError: (m) => toast(m, true),
+});
+const liveMode = liveListener({
+  send: (b) => api('voice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).catch((e) => ({ ok: false, error: /Not found/.test(e.message) ? `Live mode needs ${appName} 3.4 on the PC` : e.message })),
+  onState: (s) => { liveTalk = s; drawMic(); },
+  onText: async (t) => { while (S.chatBusy) await new Promise((r) => setTimeout(r, 150)); await aiSend(t); },
+  onError: (m) => toast(m, true),
+  onStop: async () => { try { const v = await api('jobs'); if (v.now) await api('jobs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: v.now.id, op: 'stop' }) }); toast('Stopped'); } catch (e) { toast(e.message, true); } },
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) liveMode.stop(); });
+const liveBar = () => (liveTalk ? `<b>● Live</b> ${liveTalk === 'heard' ? 'Heard you…' : 'Keep talking, the PC does each thing. Say “stop” or “থামো” to stop it.'}` : '');
+function drawMic() {
+  const l = $('#liveBtn'); if (l) { l.classList.toggle('on', !!liveTalk); }
+  const n = $('#liveNote'); if (n) n.innerHTML = liveBar();
+  const b = $('#micBtn'); const t = $('#aiText');
+  if (b) { b.classList.toggle('on', micState === 'on'); b.disabled = micState === 'busy' || S.chatBusy || !!liveTalk; }
+  if (t) t.placeholder = micState === 'on' ? 'Listening…' : micState === 'busy' ? 'Writing it down…' : 'Write or say it';
+}
+function growText(t) { t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight + 2) + 'px'; }
+
 // ---------- Assistant ----------
-const AI_IDEAS = ['Every day at 9 PM take a screenshot', 'When I type @@ write my email', 'Open YouTube with Ctrl+Alt+Y', 'Lock the PC at 11 PM every night'];
+// The AI job that runs on the PC now: what it does, Stop, and Yes / No when it asks.
+let jobLast;
+async function loadJob() {
+  let v;
+  try { v = await api('jobs'); } catch { return; } // PCs older than 3.4 don't have jobs
+  const box = $('#aiJob');
+  if (!box || S.tab !== 'ai') return;
+  const j = v.now; const ask = j && j.status === 'asking';
+  const html = !j ? '' : `<div class="job" data-id="${esc(j.id)}"><div class="tx"><b>${esc(j.title)}</b><span>${esc(ask ? j.question : j.note)}</span></div>
+    ${ask ? '<button class="btn sm" data-act="jobNo">No</button><button class="btn sm primary" data-act="jobYes">Yes</button>' : '<button class="btn sm" data-act="jobStop">Stop</button>'}</div>`;
+  if (box.innerHTML !== html) box.innerHTML = html;
+  const l = (v.last || [])[0];
+  const id = l ? l.id : '';
+  if (jobLast !== undefined && l && id !== jobLast) {
+    S.chat.push({ role: 'assistant', note: true, bad: l.status !== 'done', text: `${l.status === 'done' ? '✓ ' : ''}${l.title}: ${l.result}` });
+    jobLast = id; keepDraft(); render(); onTab();
+  }
+  jobLast = id;
+}
+async function jobSay(el, op) {
+  const box = el.closest('.job');
+  try { await api('jobs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: box.dataset.id, op }) }); } catch (e) { toast(e.message, true); }
+  loadJob();
+}
+const keepDraft = () => { const t = $('#aiText'); if (t) S.draft = t.value; };
+const AI_IDEAS = ['রাত ১০টায় Facebook খুলে রহিমকে “কাল দেখা হবে” লিখে পাঠাও, তারপর বন্ধ করো', 'Open YouTube and play the newest video of BBC News', 'Every day at 9 PM take a screenshot', 'Lock the PC at 11 PM every night'];
 function aiView() {
   const msgs = S.chat.map((m) => m.role === 'user' ? `<div class="msg me"><span class="t">${esc(m.text)}</span></div>`
     : `<div class="msg ai${m.bad ? ' bad' : ''}"><span class="t">${esc(m.text)}</span>${(m.added || []).map((a) => `<div class="made">
         <b>⚡ ${esc(a.title || a.trigger || 'AutoKey')}</b><span>${esc([a.trigger, a.schedule, a.does].filter(Boolean).join(' · '))}</span>
-        <button class="btn sm" data-act="runKey" data-id="${esc(a.id)}">▶ Run now</button></div>`).join('')}
+        ${a.now ? '' : `<button class="btn sm" data-act="runKey" data-id="${esc(a.id)}">▶ Run now</button>`}</div>`).join('')}
         ${(m.problems || []).length ? `<div class="small" style="color:var(--bad)">${m.problems.map(esc).join('<br>')}</div>` : ''}</div>`).join('');
   return `<div class="chat">
-    <div class="chat-log" id="chatLog">${msgs || `<div class="chat-hi"><b>${look === 'keys' ? '' : '✨ '}Assistant</b><p class="muted">Tell me what your PC should do, in Bangla, Banglish or English. I make the AutoKey on your PC, and you can run it from here.</p>
+    <div class="chat-log" id="chatLog">${msgs || `<div class="chat-hi"><b>${look === 'keys' ? '' : '✨ '}Assistant</b><p class="muted">Tell me what your PC should do, in Bangla, Banglish or English, now or at a certain time. I do it on the PC, and ask you before I send anything in your name.</p>
       <div class="chips col">${AI_IDEAS.map((t) => `<button class="chip" data-act="aiChip">${esc(t)}</button>`).join('')}</div></div>`}
       ${S.chatBusy ? '<div class="msg ai"><span class="spin sm"></span> Thinking… (the PC is making it)</div>' : ''}</div>
+    <div id="aiJob"></div>
+    <div class="live-note" id="liveNote">${liveBar()}</div>
     <div class="chat-in">
       ${S.chat.length ? `<button class="icon-btn" data-act="aiNew" aria-label="New chat">${ic('＋')}</button>` : ''}
-      <textarea id="aiText" rows="1" placeholder="Write what the PC should do" ${S.chatBusy ? 'disabled' : ''}></textarea>
+      <textarea id="aiText" rows="1" placeholder="Write or say it" ${S.chatBusy ? 'disabled' : ''}>${esc(S.draft || '')}</textarea>
+      <button class="icon-btn mic live-b${liveTalk ? ' on' : ''}" id="liveBtn" data-act="liveTalk" aria-label="Live mode">Live</button>
+      <button class="icon-btn mic${micState === 'on' ? ' on' : ''}" id="micBtn" data-act="mic" aria-label="Talk" ${S.chatBusy || liveTalk || micState === 'busy' ? 'disabled' : ''}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button class="btn primary" data-act="aiSend" ${S.chatBusy ? 'disabled' : ''}>Send</button>
     </div></div>`;
 }
-async function aiSend() {
+async function aiSend(said) {
   const t = $('#aiText');
-  const text = t ? t.value.trim() : '';
+  const text = said || (t ? t.value.trim() : '');
   if (!text || S.chatBusy) return;
+  S.draft = '';
   S.chat.push({ role: 'user', text });
   S.chatBusy = true; render(); onTab();
-  const history = S.chat.filter((m) => !m.bad).map((m) => ({ role: m.role, text: m.raw || m.text }));
+  const history = S.chat.filter((m) => !m.bad && !m.note).map((m) => ({ role: m.role, text: m.raw || m.text }));
   try {
-    const r = await api('assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ history }) });
-    S.chat.push({ role: 'assistant', text: r.reply || (r.added && r.added.length ? 'Done.' : ''), raw: r.raw, added: r.added || [], problems: r.problems || [] });
+    const r = await api('assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ history, live: !!said, rid: Date.now() + '-' + Math.random().toString(36).slice(2, 8) }) });
+    if (r.reply || (r.added || []).length || (r.problems || []).length || !said) S.chat.push({ role: 'assistant', text: r.reply || (r.added && r.added.length ? 'Done.' : ''), raw: r.raw, added: r.added || [], problems: r.problems || [] });
     if ((r.added || []).length) S.keys = null;
   } catch (e) {
     S.chat.push({ role: 'assistant', text: e.message, bad: true });
@@ -1297,7 +1465,7 @@ function onTab() {
   if (S.conn !== 'online') return;
   if (S.tab === 'files' && !S.items.length && !S.loading && !S.search) openPath(S.path || (S.info.places[0] || {}).path || '');
   if (S.tab === 'home') { if (S.keys == null) loadKeys(); loadTasks(); taskTimer = setInterval(() => { if (!document.hidden) loadTasks(); }, 4000); }
-  if (S.tab === 'ai') { const l = $('#chatLog'); if (l) l.scrollTop = l.scrollHeight; }
+  if (S.tab === 'ai') { const l = $('#chatLog'); if (l) l.scrollTop = l.scrollHeight; loadJob(); taskTimer = setInterval(() => { if (!document.hidden) loadJob(); }, 2500); }
 }
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
@@ -1376,6 +1544,11 @@ document.addEventListener('click', async (e) => {
     case 'stepsGo': { const list = S.steps.slice(); if (!list.length) { toast('Add a step first', true); return; } closeSheet(); S.steps = []; runOrSchedule(list); break; }
     case 'sendText': sendText(); break;
     case 'aiSend': aiSend(); break;
+    case 'mic': mic.tap(); break;
+    case 'liveTalk': liveMode.toggle(); break;
+    case 'jobStop': jobSay(el, 'stop'); break;
+    case 'jobYes': jobSay(el, 'yes'); break;
+    case 'jobNo': jobSay(el, 'no'); break;
     case 'aiNew': S.chat = []; render(); break;
     case 'aiChip': { const t = $('#aiText'); if (t) { t.value = el.textContent; aiSend(); } break; }
     case 'cancel': try { await api('tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cancel: el.dataset.id }) }); loadTasks(); } catch (err) { toast(err.message, true); } break;
@@ -1415,7 +1588,7 @@ window.addEventListener('online', () => { if (pc() && S.conn !== 'online') conne
 // While the PC can't be reached, try again every 20 s (the PC makes a new address after sleep).
 setInterval(() => { if (pc() && S.conn !== 'online' && !document.hidden) connect(); }, 20000);
 
-function resetPc() { S.info = null; S.items = []; S.path = ''; S.keys = null; S.tasks = []; S.search = ''; S.tab = 'home'; S.conn = 'connecting'; S.apps = null; S.chat = []; }
+function resetPc() { liveMode.stop(); S.info = null; S.items = []; S.path = ''; S.keys = null; S.tasks = []; S.search = ''; S.tab = 'home'; S.conn = 'connecting'; S.apps = null; S.chat = []; }
 function start() {
   resetPc();
   if (!pc()) { render(); return; }
