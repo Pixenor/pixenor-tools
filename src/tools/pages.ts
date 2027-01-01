@@ -10,7 +10,7 @@ export type PageInfo = {
   faq: [question: string, answer: string][];
 };
 
-const LOCAL: [string, string] = ["Are my files uploaded?", "No. The work happens in your browser, so your files stay on your device."];
+const LOCAL: [string, string] = ["Are my files uploaded?", "No. The work happens in your browser, so your files stay on your device. Only what you save to Pixenor Office yourself is sent there."];
 const FREE: [string, string] = ["Is it free?", "Yes. There is no sign-up and no watermark."];
 
 export const PAGES: Record<string, PageInfo> = {

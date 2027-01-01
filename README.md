@@ -43,7 +43,10 @@ site uses Figtree and Archivo.
 `https://pixenor.com/api/header/?site=tools`. Until someone edits them, `src/lib/header.ts` decides.
 
 **Account:** the list of Pixenor apps, with Sign in at its end, comes from `https://pixenor.com/account.js`, see "Pixenor account" in the README of the
-website. The tools need no account, and nothing about files is sent. The button stays away on other addresses, such as GitHub Pages.
+website. The tools need no account, and nothing about files is sent.
+Someone who is signed in and has a company in Pixenor Office can also open its pictures and PDFs in a tool, and save a result there after the
+download (`src/lib/office.ts`). A file is sent only when they press Save. Neither this
+nor the Sign in button shows on other addresses, such as GitHub Pages.
 
 ## Run locally
 ```bash
