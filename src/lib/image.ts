@@ -1,3 +1,4 @@
+import { FILE_READY, type ReadyFile } from "./office";
 export type PixelCrop = { x: number; y: number; width: number; height: number };
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
@@ -80,6 +81,7 @@ export function downloadBlob(blob: Blob, filename: string) {
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  dispatchEvent(new CustomEvent<ReadyFile>(FILE_READY, { detail: { blob, name: filename } }));
 }
 
 export function baseName(name: string) {

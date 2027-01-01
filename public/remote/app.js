@@ -7,12 +7,20 @@
 const SERVER = 'https://pixenor-automate-ai.thepixenor.workers.dev';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** Text with its web addresses as links, such as a catalogue from Pixenor Office. */
+const linked = (text) => esc(text).replace(/https:\/\/(?:(?!&(?:quot|#39|lt|gt);)\S)+/g, (all) => {
+  const u = all.replace(/[.,;:!?)।]+$/, '');
+  return `<a href="${u}" target="_blank" rel="noopener">${u.startsWith('https://office.pixenor.com/') ? 'Open in Pixenor Office' : u}</a>${all.slice(u.length)}`;
+});
 
 // ---------- app version and updates ----------
 // Bump APP_VERSION and version.json together. The app checks version.json and offers "Update".
-const APP_VERSION = '2026.12.31c';
+const APP_VERSION = '2027.01.01';
 // What's new: shown once after the app updates to this version.
 const CHANGES = {
+  '2027.01.01': [
+    'Ask for the catalogue of a product, and its link opens and downloads it. This needs AutoKeys 4.4 and a team connected with Pixenor Office',
+  ],
   '2026.12.31c': [
     'Live PC: tap Live and talk. The PC does each thing while you watch its screen',
     'Assistant: one voice button instead of two. What you say is done now, or scheduled if you name a time',
@@ -1446,7 +1454,7 @@ function drawTalk() {
   let sure = false;
   try { sure = !!ans && !S.chatBusy && JSON.parse(ans.raw).asking === true; } catch { sure = false; }
   const more = ans ? [ans.text, ...(ans.added || []).map((a) => `⚡ ${a.title || a.trigger || 'AutoKey'}${a.schedule ? ' · ' + a.schedule : ''}`), ...(ans.problems || [])].filter(Boolean).join('\n') : '';
-  const html = (said ? `<div class="talk"><b>${esc(said.text)}</b>${S.chatBusy ? '<span><span class="spin sm"></span> Thinking…</span>' : more ? `<span class="${ans.bad ? 'bad' : ''}">${esc(more)}</span>` : ''}
+  const html = (said ? `<div class="talk"><b>${esc(said.text)}</b>${S.chatBusy ? '<span><span class="spin sm"></span> Thinking…</span>' : more ? `<span class="${ans.bad ? 'bad' : ''}">${linked(more)}</span>` : ''}
     ${sure ? '<div class="row"><button class="btn sm" data-act="talkNo">No</button><button class="btn sm primary" data-act="talkYes">Yes</button></div>' : ''}</div>` : '');
   if (box.innerHTML !== html) box.innerHTML = html;
   if (sure) { const l = $('#live'); if (l && l.classList.contains('full')) toggleFull(false); }
@@ -1485,7 +1493,7 @@ const keepDraft = () => { const t = $('#aiText'); if (t) S.draft = t.value; };
 const AI_IDEAS = ['রাত ১০টায় Facebook খুলে রহিমকে “কাল দেখা হবে” লিখে পাঠাও, তারপর বন্ধ করো', 'Open YouTube and play the newest video of BBC News', 'Every day at 9 PM take a screenshot', 'Lock the PC at 11 PM every night'];
 function aiView() {
   const msgs = S.chat.map((m) => m.role === 'user' ? `<div class="msg me"><span class="t">${esc(m.text)}</span></div>`
-    : `<div class="msg ai${m.bad ? ' bad' : ''}"><span class="t">${esc(m.text)}</span>${(m.added || []).map((a) => `<div class="made">
+    : `<div class="msg ai${m.bad ? ' bad' : ''}"><span class="t">${linked(m.text)}</span>${(m.added || []).map((a) => `<div class="made">
         <b>⚡ ${esc(a.title || a.trigger || 'AutoKey')}</b><span>${esc([a.trigger, a.schedule, a.does].filter(Boolean).join(' · '))}</span>
         ${a.now ? '' : `<button class="btn sm" data-act="runKey" data-id="${esc(a.id)}">▶ Run now</button>`}</div>`).join('')}
         ${(m.problems || []).length ? `<div class="small" style="color:var(--bad)">${m.problems.map(esc).join('<br>')}</div>` : ''}</div>`).join('');

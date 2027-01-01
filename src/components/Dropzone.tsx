@@ -1,5 +1,6 @@
 import { ArrowUp } from "lucide-react";
 import { useRef, useState } from "react";
+import { FromOffice } from "./Office";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/avif", "image/gif", "image/bmp"];
 
@@ -58,6 +59,7 @@ export default function Dropzone({ onFiles, multiple, accept = "image", maxMB = 
         {title ?? (multiple ? `Add ${accept === "pdf" ? "PDFs" : "images"}` : `Upload ${noun}`)}
       </p>
       <p className="mt-1 text-sm text-slate-500">Drag & drop, click, or paste · {label} up to {maxMB} MB</p>
+      {accept !== "video" && <FromOffice accept={accept} multiple={multiple} onFiles={(files) => { setError(""); onFiles(files); }} />}
       {error && <p className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
